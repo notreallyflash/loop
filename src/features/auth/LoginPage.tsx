@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
@@ -17,9 +17,6 @@ const DEMO_EMAIL = import.meta.env.VITE_DEMO_EMAIL as string | undefined
 const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD as string | undefined
 
 export function LoginPage() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from ?? '/'
   const [formError, setFormError] = useState<string | null>(null)
 
   const {
@@ -40,7 +37,7 @@ export function LoginPage() {
       )
       return
     }
-    navigate(from, { replace: true })
+    // Success: RedirectIfAuthed sends the user on to the page they asked for.
   })
 
   return (

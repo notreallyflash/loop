@@ -27,9 +27,19 @@ export function formatAddedAgo(timestamp: string, now: Date = new Date()): strin
   return `Added ${days} d ago`
 }
 
+/** Units written as symbols never take a plural. */
+const SYMBOL_UNITS = new Set(['g', 'kg', 'ml', 'L'])
+
+function pluralUnit(unit: string, n: number): string {
+  if (n === 1 || SYMBOL_UNITS.has(unit)) return unit
+  if (/(x|s|ch|sh)$/.test(unit)) return `${unit}es`
+  return `${unit}s`
+}
+
+/** "1 bag", "2 cups", "500 g", "1.5 kg". */
 export function formatQuantity(quantity: number, unit: string): string {
-  const n = Number.isInteger(quantity) ? String(quantity) : String(Number(quantity.toFixed(2)))
-  return `${n} ${unit}`
+  const n = Number.isInteger(quantity) ? quantity : Number(quantity.toFixed(2))
+  return `${n} ${pluralUnit(unit, n)}`
 }
 
 export function greeting(now: Date = new Date()): string {

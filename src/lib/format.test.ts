@@ -20,6 +20,11 @@ describe('format', () => {
   it('formats quantities', () => {
     expect(formatQuantity(1, 'bag')).toBe('1 bag')
     expect(formatQuantity(1.5, 'kg')).toBe('1.5 kg')
+    expect(formatQuantity(2, 'cup')).toBe('2 cups')
+    expect(formatQuantity(6, 'piece')).toBe('6 pieces')
+    expect(formatQuantity(2, 'box')).toBe('2 boxes')
+    expect(formatQuantity(500, 'g')).toBe('500 g')
+    expect(formatQuantity(2, 'L')).toBe('2 L')
   })
 
   it('greets by time of day', () => {

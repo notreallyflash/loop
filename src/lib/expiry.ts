@@ -5,7 +5,7 @@
  * Wording keeps Use-by, Best-before and Expiry distinct and never makes a
  * food-safety claim — it only restates what the label says.
  */
-import { differenceInCalendarDays } from 'date-fns'
+import { differenceInCalendarDays, format } from 'date-fns'
 
 export type DateType = 'use_by' | 'best_before' | 'expiry'
 
@@ -13,6 +13,9 @@ export type Urgency = 'passed' | 'today' | 'soon' | 'later' | 'none'
 
 /** Thresholds in days. Kept in one place so they can become user settings. */
 export type ExpiryThresholds = { soonMaxDays: number }
+
+/** Beyond this many days, show the calendar date instead of a countdown. */
+export const ABSOLUTE_DATE_AFTER_DAYS = 30
 
 export const EXPIRY_THRESHOLDS: ExpiryThresholds = {
   /** 1..soonMaxDays days away = "Expiring soon"; beyond that = "Not urgent". */
@@ -76,7 +79,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /**
  * Human description of the labelled date, e.g. "Use by tomorrow",
- * "Best before in 3 days", "Use-by date passed 2 days ago".
+ * "Best before in 3 days", "Use-by date passed 2 days ago",
+ * "Best before 3 Aug 2027" (far-off dates).
  */
 export function describeDate(
   dateType: DateType | null | undefined,
@@ -94,5 +98,7 @@ export function describeDate(
   const lead = dateType === 'expiry' ? 'Expires' : label
   if (days === 0) return `${lead} today`
   if (days === 1) return `${lead} tomorrow`
+  if (days > ABSOLUTE_DATE_AFTER_DAYS)
+    return `${lead} ${format(parseLocalDate(dateIso), 'd MMM yyyy')}`
   return `${lead} in ${plural(days, 'day')}`
 }

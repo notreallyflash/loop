@@ -3,10 +3,8 @@ import { Icon } from '@/components/icons/Icon'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader, SectionHeader } from '@/components/ui/PageHeader'
 import { Spinner } from '@/components/ui/Spinner'
-import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useActiveItems, useHousehold } from '@/features/items/api'
-import { CategoryIcon } from '@/features/items/CategoryIcon'
-import { describeDate } from '@/lib/expiry'
+import { ItemRow } from '@/features/items/ItemRow'
 import { greeting } from '@/lib/format'
 
 /**
@@ -37,7 +35,7 @@ export function TodayPage() {
 
       <Link
         to="/inventory"
-        className="group flex min-h-44 flex-col gap-2 rounded-(--radius-hero) bg-forest p-5 text-ivory lg:min-h-48 lg:p-8"
+        className="group flex min-h-36 flex-col gap-2 rounded-(--radius-hero) bg-forest p-5 text-ivory lg:min-h-40 lg:p-8"
       >
         <div className="flex items-start justify-between gap-4">
           <p className="text-xs font-medium tracking-wide text-lime uppercase">Needs attention</p>
@@ -73,20 +71,10 @@ export function TodayPage() {
         {useFirst.length === 0 ? (
           <EmptyState title="All clear" body="No items are close to their labelled date." />
         ) : (
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {useFirst.map((item) => (
-              <li
-                key={item.id}
-                className="flex min-h-17 items-center gap-3 rounded-(--radius-card) bg-sage px-4 py-3"
-              >
-                <CategoryIcon icon={item.category?.icon} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-label font-bold text-charcoal">{item.name}</p>
-                  <p className="truncate text-2xs text-muted">
-                    {describeDate(item.date_type, item.date)}
-                  </p>
-                </div>
-                <StatusBadge urgency={item.urgency} />
+              <li key={item.id}>
+                <ItemRow item={item} variant="compact" />
               </li>
             ))}
           </ul>

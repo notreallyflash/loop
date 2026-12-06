@@ -4,6 +4,7 @@ import { AuthLayout } from '@/features/auth/AuthLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RedirectIfAuthed, RequireAuth } from '@/features/auth/RequireAuth'
 import { SignupPage } from '@/features/auth/SignupPage'
+import { InventoryPage } from '@/features/inventory/InventoryPage'
 import { TodayPage } from '@/features/today/TodayPage'
 import { AppShell } from './layouts/AppShell'
 import { PlaceholderPage } from './PlaceholderPage'
@@ -28,14 +29,15 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { path: '/', element: <TodayPage /> },
+          { path: '/inventory', element: <InventoryPage /> },
           {
-            path: '/inventory',
+            path: '/items/:id',
             element: (
               <PlaceholderPage
-                title="Your inventory"
-                description="Everything you have, in one place."
-                icon="inventory"
-                day="Day 4"
+                title="Item details"
+                description="Quantity, storage and labelled date for this item."
+                icon="package"
+                day="Day 5"
               />
             ),
           },

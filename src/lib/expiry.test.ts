@@ -47,6 +47,12 @@ describe('describeDate', () => {
     expect(describeDate('use_by', '2026-11-10', today)).toBe('Use-by date passed 4 days ago')
   })
 
+  it('switches to a calendar date beyond 30 days', () => {
+    expect(describeDate('best_before', '2026-12-14', today)).toBe('Best before in 30 days')
+    expect(describeDate('best_before', '2026-12-15', today)).toBe('Best before 15 Dec 2026')
+    expect(describeDate('expiry', '2027-08-03', today)).toBe('Expires 3 Aug 2027')
+  })
+
   it('reports missing dates', () => {
     expect(describeDate(null, null, today)).toBe('No date recorded')
   })

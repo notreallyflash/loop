@@ -4,6 +4,10 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
+  // All tests share one local Supabase in Docker. In parallel it slows sharply
+  // (REST 0.4s -> 5-6s, measured 2026-12-06), so run serially for stable results.
+  workers: 1,
+  expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {

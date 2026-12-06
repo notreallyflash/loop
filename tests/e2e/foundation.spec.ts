@@ -34,6 +34,11 @@ test('demo account signs in and sees its household', async ({ page }, testInfo) 
   await expect(nav).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
 
+  // Layout must never scroll sideways (393px Figma frame).
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  )
+
   await page.screenshot({ path: `test-results/today-${testInfo.project.name}.png`, fullPage: true })
 
   await nav.getByRole('link', { name: 'Inventory' }).click()
