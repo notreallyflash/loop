@@ -158,3 +158,104 @@ describe('data rules', () => {
     await demo.from('items').delete().eq('id', id)
   })
 })
+
+describe('item lifecycle (add, edit, use, discard) in your own household', () => {
+  let householdId: string
+  let categoryId: string
+  let itemId: string
+
+  beforeAll(async () => {
+    const { data: hh } = await other.from('households').select('id').single()
+    householdId = hh!.id
+    const { data: cat } = await other.from('categories').select('id').eq('slug', 'dairy').single()
+    categoryId = cat!.id
+  })
+
+  it('adds an item with a category, quantity, storage and labelled date', async () => {
+    const { data, error } = await other
+      .from('items')
+      .insert({
+        household_id: householdId,
+        category_id: categoryId,
+        name: 'Labneh',
+        quantity: 1.5,
+        unit: 'tub',
+        storage: 'fridge',
+        date_type: 'use_by',
+        date: '2026-12-09',
+      })
+      .select('id, status, created_by, date_type')
+      .single()
+    expect(error).toBeNull()
+    expect(data!.status).toBe('active')
+    expect(data!.created_by).toBe(otherUserId)
+    expect(data!.date_type).toBe('use_by')
+    itemId = data!.id
+  })
+
+  it('edits it, including removing the date (both date fields cleared together)', async () => {
+    const { data, error } = await other
+      .from('items')
+      .update({ name: 'Labneh balls', quantity: 2, date_type: null, date: null })
+      .eq('id', itemId)
+      .select('name, quantity, date, date_type')
+      .single()
+    expect(error).toBeNull()
+    expect(data).toEqual({ name: 'Labneh balls', quantity: 2, date: null, date_type: null })
+  })
+
+  it('marks it discarded: it leaves the active list but stays in history', async () => {
+    const { error } = await other.from('items').update({ status: 'discarded' }).eq('id', itemId)
+    expect(error).toBeNull()
+
+    const { data: active } = await other.from('items').select('id').eq('status', 'active')
+    expect(active!.map((i) => i.id)).not.toContain(itemId)
+
+    const { data: history } = await other
+      .from('items')
+      .select('status, status_changed_at')
+      .eq('id', itemId)
+      .single()
+    expect(history!.status).toBe('discarded')
+    expect(history!.status_changed_at).not.toBeNull()
+  })
+
+  it('restores it to the active inventory', async () => {
+    const { data } = await other
+      .from('items')
+      .update({ status: 'active' })
+      .eq('id', itemId)
+      .select('status, status_changed_at')
+      .single()
+    expect(data).toEqual({ status: 'active', status_changed_at: null })
+  })
+
+  it.each([
+    ['a zero quantity', { quantity: 0 }],
+    ['a blank name', { name: '   ' }],
+    ['a date type without a date', { date_type: 'best_before' as const, date: null }],
+    ['a date without a date type', { date_type: null, date: '2026-12-31' }],
+  ])('rejects %s at the database', async (_label, patch) => {
+    const { error } = await other.from('items').update(patch).eq('id', itemId)
+    expect(error?.code).toBe('23514') // check constraint
+  })
+
+  it('cannot move its item into another household', async () => {
+    const { error } = await other
+      .from('items')
+      .update({ household_id: demoHouseholdId })
+      .eq('id', itemId)
+    expect(error?.code).toBe('42501')
+  })
+
+  it('cannot mark another household’s item as used', async () => {
+    const { data } = await other
+      .from('items')
+      .update({ status: 'used' })
+      .eq('id', demoItemId)
+      .select()
+    expect(data).toEqual([])
+    const { data: still } = await demo.from('items').select('status').eq('id', demoItemId).single()
+    expect(still!.status).toBe('active')
+  })
+})

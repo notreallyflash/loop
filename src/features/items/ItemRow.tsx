@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Icon } from '@/components/icons/Icon'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { describeDate } from '@/lib/expiry'
@@ -21,6 +21,7 @@ type ItemRowProps = {
  * spelled out (keeping Use-by / Best-before / Expiry distinct).
  */
 export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
+  const location = useLocation()
   const dateText = describeDate(item.date_type, item.date)
   const meta = [
     item.category?.name,
@@ -31,6 +32,8 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
   return (
     <Link
       to={`/items/${item.id}`}
+      // Lets the details screen return to Today or to the same filtered Inventory.
+      state={{ from: location.pathname + location.search }}
       className={clsx(
         'group flex items-center gap-3 rounded-(--radius-card) bg-sage px-4 transition-colors hover:bg-sage/70',
         variant === 'full' ? 'min-h-[76px] py-3' : 'min-h-17 py-3',

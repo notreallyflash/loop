@@ -102,3 +102,16 @@ export function describeDate(
     return `${lead} ${format(parseLocalDate(dateIso), 'd MMM yyyy')}`
   return `${lead} in ${plural(days, 'day')}`
 }
+
+/**
+ * Item details "What next?" guidance. Restates the label only: no claims about
+ * whether food is safe, and Use-by / Best-before / Expiry stay unnamed here so
+ * the wording is correct for all three.
+ */
+export const NEXT_STEP: Record<Urgency, string> = {
+  passed: 'The labelled date has passed. Check the label, then mark it as used or discarded.',
+  today: 'The labelled date is today. Plan to use it today if you can.',
+  soon: 'The labelled date is coming up. Plan to use it in the next few days.',
+  later: 'Nothing to do yet. It’s comfortably ahead of its labelled date.',
+  none: 'No date recorded. If the label has one, add it so LOOP can tell you when it’s coming up.',
+}

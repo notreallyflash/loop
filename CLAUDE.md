@@ -38,6 +38,8 @@ tests/            integration/ (RLS against local DB) · e2e/ (Playwright)
   `src/assets/icons/` unchanged and add the name to `IconName`.
 - Data access goes through hooks in `features/*/api.ts` (TanStack Query). Components never
   call `supabase` directly except auth actions.
+- Every item query key starts with `['items']`; item mutations invalidate that prefix so Today,
+  Inventory, details and Insights stay in step. Used/discarded items are history, never deleted.
 - Every table has `household_id` + RLS via `is_household_member()`. Schema changes = new
   migration file; then `npm run db:reset && npm run seed:demo && npm run db:types`.
 

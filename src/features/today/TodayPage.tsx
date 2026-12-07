@@ -8,8 +8,7 @@ import { ItemRow } from '@/features/items/ItemRow'
 import { greeting } from '@/lib/format'
 
 /**
- * Day 1 foundation version of UI-01: real data through Auth + RLS, built from
- * shared components. Full fidelity pass is scheduled for Day 3.
+ * UI-01 · Today: real data through Auth + RLS, built from shared components.
  */
 export function TodayPage() {
   const household = useHousehold()
@@ -87,7 +86,7 @@ export function TodayPage() {
           <h2 className="text-body font-semibold text-forest">Before you shop</h2>
         </div>
         <p className="text-label text-forest">Check what you already have.</p>
-        <span className="text-label font-medium text-muted">Shopping list arrives on Day 8</span>
+        <span className="text-label font-medium text-muted">Shopping list coming soon</span>
       </section>
     </div>
   )
