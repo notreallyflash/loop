@@ -51,7 +51,7 @@ export function ChoiceGroup<T extends string>({
               'relative flex h-10 cursor-pointer items-center justify-center rounded-(--radius-field) px-3 text-xs font-semibold transition-colors',
               'has-focus-visible:ring-2 has-focus-visible:ring-forest has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-ivory',
               value === o.value ? 'bg-forest text-white' : 'bg-white text-charcoal hover:bg-sage',
-              error && value !== o.value && 'ring-1 ring-rose-ink',
+              error && value !== o.value && 'ring-1 ring-danger-ink',
             )}
           >
             <input
@@ -70,7 +70,7 @@ export function ChoiceGroup<T extends string>({
         ))}
       </div>
       {error && (
-        <p id={`${id}-error`} className="text-xs font-medium text-rose-ink">
+        <p id={`${id}-error`} className="text-xs font-medium text-danger-ink">
           {error}
         </p>
       )}

@@ -18,8 +18,8 @@ Supabase (Postgres, Auth, RLS) + TanStack Query + React Router. Vitest, Playwrig
 - **Money is KWD, 3 decimals** — `formatKWD`. DB column `numeric(10,3)`.
 - **RTL-ready:** use logical utilities (`ps-/pe-/ms-/me-/start-/end-/border-e`), never
   `pl-/pr-/left-/right-`. Directional icons get `rtl-flip` (Icon does this for arrows).
-- **Accessibility:** text must hit WCAG AA. Status colours are fills with forest text,
-  never coloured text on sage. Muted text is `text-muted` (#5F6862), not Figma's greys.
+- **Accessibility:** text must hit WCAG AA. Status colours are filled pills using the semantic
+  `status-*` / `status-*-ink` tokens, never coloured text on sage. Muted text is `text-muted` (#5F6862), not Figma's greys.
 
 ## Structure
 

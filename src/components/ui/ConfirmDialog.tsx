@@ -54,7 +54,7 @@ export function ConfirmDialog({
       {error && (
         <p
           role="alert"
-          className="mt-4 rounded-(--radius-field) bg-rose px-3 py-2 text-sm text-rose-ink"
+          className="mt-4 rounded-(--radius-field) bg-danger px-3 py-2 text-sm text-danger-ink"
         >
           {error}
         </p>

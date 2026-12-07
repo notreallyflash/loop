@@ -122,12 +122,7 @@ export function ItemDetailsPage() {
               >
                 Edit item
               </ButtonLink>
-              <Button
-                variant="ghost"
-                block
-                className="text-rose-ink"
-                onClick={() => setConfirming('discarded')}
-              >
+              <Button variant="danger" block onClick={() => setConfirming('discarded')}>
                 Mark as discarded
               </Button>
             </div>
@@ -237,11 +232,13 @@ function Hero({ item }: { item: ItemWithUrgency }) {
       </div>
       {item.status === 'active' ? (
         <>
-          <StatusBadge urgency={item.urgency} />
-          <p className="text-label text-charcoal">{describeDate(item.date_type, item.date)}</p>
+          <StatusBadge urgency={item.urgency} surface="sage" />
+          <p className="text-label text-charcoal tabular-nums">
+            {describeDate(item.date_type, item.date)}
+          </p>
         </>
       ) : (
-        <span className="inline-flex h-[26px] items-center rounded-full bg-white px-3 text-2xs font-semibold text-forest">
+        <span className="inline-flex h-[26px] items-center rounded-full bg-surface px-3 text-2xs font-semibold text-forest tabular-nums">
           {item.status === 'used' ? 'Used' : 'Discarded'}
           {closedOn && ` · ${closedOn}`}
         </span>
@@ -271,7 +268,7 @@ function InfoList({ item }: { item: ItemWithUrgency }) {
         {rows.map(([term, value]) => (
           <div key={term} className="flex items-center justify-between gap-4 py-3.5">
             <dt className="text-sm text-muted">{term}</dt>
-            <dd className="text-end text-sm font-semibold text-charcoal">{value}</dd>
+            <dd className="text-end text-sm font-semibold text-charcoal tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

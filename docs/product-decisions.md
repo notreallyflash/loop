@@ -16,7 +16,11 @@
 
 ## Brand additions (approved 2026-12-06)
 
-- **Date passed** uses the semantic status token `rose` (`#F6DCD6`) with `rose-ink`
-  (`#8C2F23`, 6.7:1). Not in Figma; approved as the only non-palette status colour.
+- **Date passed** uses the semantic status token `rose` (`#F0D1CF`) with `rose-ink`
+  (`#742F2C`, 6.74:1). Not in Figma; approved as the only non-palette status fill.
+  Refined 2026-12-07 from `#F6DCD6` / `#8C2F23` (6.33:1).
+- **Status inks** (2026-12-07): each status fill has a paired text colour — peach →
+  `#59351C` (7.15:1), sky → `#24445D` (7.42:1), rose → `#742F2C`; lime and the "Not
+  urgent" fill keep forest text. See `docs/design-tokens.md`.
 - **Favicon** — two interlocking rings (the "OO" in LOOP) in ivory and lime on a forest
   tile. Source: `public/favicon.svg`; PNGs via `node scripts/render-icons.ts`.

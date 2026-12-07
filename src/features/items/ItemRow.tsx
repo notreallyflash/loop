@@ -16,7 +16,8 @@ type ItemRowProps = {
 }
 
 /**
- * Sage item card. Figma put the expiry wording in coloured text, which fails
+ * Item card: white with a hairline on Inventory, sage on Today's "Use first"
+ * (approved surface direction D1). Figma put the expiry wording in coloured text, which fails
  * contrast; urgency is a filled StatusBadge instead, and the labelled date is
  * spelled out (keeping Use-by / Best-before / Expiry distinct).
  */
@@ -35,8 +36,11 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
       // Lets the details screen return to Today or to the same filtered Inventory.
       state={{ from: location.pathname + location.search }}
       className={clsx(
-        'group flex items-center gap-3 rounded-(--radius-card) bg-sage px-4 transition-colors hover:bg-sage/70',
-        variant === 'full' ? 'min-h-[76px] py-3' : 'min-h-17 py-3',
+        'group flex items-center gap-3 rounded-(--radius-card) px-4 transition-colors',
+        // Inset ring = 1px hairline without changing the card's size.
+        variant === 'full'
+          ? 'min-h-[76px] bg-surface py-3 ring-1 ring-line ring-inset hover:bg-canvas'
+          : 'min-h-17 bg-sage py-3 hover:bg-sage/70',
       )}
     >
       <span className="grid size-8 shrink-0 place-items-center">
@@ -56,7 +60,7 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
           // Wraps between parts, never inside one. Each part carries a leading
           // separator; the row is shifted back by its width and clipped, so a
           // separator that lands at the start of a line is hidden (no dangling "·").
-          <span className="overflow-hidden text-label text-charcoal">
+          <span className="overflow-hidden text-label text-charcoal tabular-nums">
             <span className="-ms-2 flex flex-wrap">
               {meta.map((part) => (
                 <span key={part} className="whitespace-nowrap">
@@ -69,13 +73,13 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
             </span>
           </span>
         )}
-        <span className="line-clamp-2 text-2xs text-muted">{dateText}</span>
+        <span className="line-clamp-2 text-xs text-muted tabular-nums">{dateText}</span>
       </span>
 
       <span className="flex shrink-0 flex-col items-end gap-1">
         <StatusBadge urgency={item.urgency} />
         {variant === 'full' && (
-          <span className="text-2xs text-muted">{formatAddedAgo(item.added_at)}</span>
+          <span className="text-2xs text-muted tabular-nums">{formatAddedAgo(item.added_at)}</span>
         )}
       </span>
 
@@ -94,14 +98,14 @@ export function ItemRowSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex min-h-[76px] animate-pulse items-center gap-3 rounded-(--radius-card) bg-sage/70 px-4 py-3"
+      className="flex min-h-[76px] animate-pulse items-center gap-3 rounded-(--radius-card) bg-surface px-4 py-3 ring-1 ring-line ring-inset"
     >
-      <span className="size-7 rounded-full bg-white/60" />
+      <span className="size-7 rounded-full bg-sage/70" />
       <span className="flex flex-1 flex-col gap-2">
-        <span className="h-3.5 w-1/3 rounded bg-white/60" />
-        <span className="h-3 w-1/2 rounded bg-white/50" />
+        <span className="h-3.5 w-1/3 rounded bg-sage/70" />
+        <span className="h-3 w-1/2 rounded bg-sage/50" />
       </span>
-      <span className="h-[26px] w-20 rounded-full bg-white/60" />
+      <span className="h-[26px] w-20 rounded-full bg-sage/70" />
     </div>
   )
 }

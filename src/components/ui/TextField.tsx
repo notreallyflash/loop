@@ -35,12 +35,12 @@ export function TextField({
         className={clsx(
           'h-[41px] rounded-(--radius-field) bg-white px-4 text-sm font-medium text-charcoal placeholder:text-muted',
           'ring-1 ring-transparent focus:ring-forest focus:outline-none',
-          error && 'ring-rose-ink',
+          error && 'ring-danger-ink',
         )}
         {...rest}
       />
       {error ? (
-        <p id={`${inputId}-error`} className="text-xs font-medium text-rose-ink">
+        <p id={`${inputId}-error`} className="text-xs font-medium text-danger-ink">
           {error}
         </p>
       ) : hint ? (

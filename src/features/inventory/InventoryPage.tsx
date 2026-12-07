@@ -68,7 +68,7 @@ export function InventoryPage() {
       </div>
 
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm font-bold text-charcoal" aria-live="polite">
+        <p className="text-sm font-bold text-charcoal tabular-nums" aria-live="polite">
           {items.isPending ? 'Loading items…' : countLabel(visible.length, isFiltered, total)}
         </p>
         <InlineSelect

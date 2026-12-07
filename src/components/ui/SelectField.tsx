@@ -39,7 +39,7 @@ export function SelectField({
           className={clsx(
             'h-[41px] w-full appearance-none rounded-(--radius-field) bg-white ps-4 pe-10 text-sm font-medium text-charcoal',
             'ring-1 ring-transparent focus:ring-forest focus:outline-none disabled:opacity-60',
-            error && 'ring-rose-ink',
+            error && 'ring-danger-ink',
           )}
           {...rest}
         >
@@ -61,7 +61,7 @@ export function SelectField({
         />
       </div>
       {error && (
-        <p id={`${selectId}-error`} className="text-xs font-medium text-rose-ink">
+        <p id={`${selectId}-error`} className="text-xs font-medium text-danger-ink">
           {error}
         </p>
       )}

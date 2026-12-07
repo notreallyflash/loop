@@ -22,16 +22,45 @@
   --color-charcoal: #26332d; /* Deep Charcoal — headings & body text */
   --color-line: #e5e8e3; /* divider (Figma, unnamed) */
 
-  /* Status fills (Figma hues, used as backgrounds with forest text) */
-  --color-peach: #f4cba8; /* expiring soon */
-  --color-sky: #c9dfef; /* not urgent */
-  --color-rose: #f6dcd6; /* date passed — approved semantic status token; not in Figma */
-  --color-rose-ink: #8c2f23; /* text on rose, 6.7:1 */
+  /* Status hues (Figma UI-02 + approved additions), each with a paired ink.
+     Contrast of ink on its own fill: peach 7.15, sky 7.42, rose 6.74 (AA). */
+  --color-peach: #f4cba8;
+  --color-peach-ink: #59351c;
+  --color-sky: #c9dfef;
+  --color-sky-ink: #24445d;
+  --color-rose: #f0d1cf; /* not in Figma — approved semantic addition */
+  --color-rose-ink: #742f2c;
 
-  /* Accessible neutrals. Figma used #737B75 / #87918A which fail AA at
-     11–13px on sage/ivory; these keep the same hue at >= 4.5:1. */
+  /* Accessible neutrals. Figma used #737B75 / #87918A, which fail AA for small
+     text (3.0–4.4:1); muted keeps the hue at 4.6 (sage) – 5.8 (white). */
   --color-muted: #5f6862;
   --color-forest-hover: #1f4d41;
+
+  /* ---- Semantic tokens: components use these, not the hues above. ---- */
+
+  /* Surfaces: ivory canvas · white raised (fields, info lists) · sage supporting. */
+  --color-canvas: var(--color-ivory);
+  --color-surface: var(--color-white);
+  --color-surface-muted: var(--color-sage);
+
+  /* Expiry status (labels and rules in src/lib/expiry.ts). Always shown with a
+     text label, never colour alone. */
+  --color-status-passed: var(--color-rose);
+  --color-status-passed-ink: var(--color-rose-ink);
+  --color-status-today: var(--color-lime);
+  --color-status-today-ink: var(--color-forest);
+  --color-status-soon: var(--color-peach);
+  --color-status-soon-ink: var(--color-peach-ink);
+  --color-status-later: var(--color-sage);
+  --color-status-later-ink: var(--color-forest);
+  --color-status-info: var(--color-sky);
+  --color-status-info-ink: var(--color-sky-ink);
+
+  /* Feedback. Errors share the rose pair today but are a separate role. */
+  --color-success: var(--color-lime);
+  --color-success-ink: var(--color-forest);
+  --color-danger: var(--color-rose);
+  --color-danger-ink: var(--color-rose-ink);
 
   /* Typography */
   --font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;

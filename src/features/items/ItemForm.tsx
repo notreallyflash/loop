@@ -233,7 +233,7 @@ function DateField({
             'h-[41px] w-full rounded-(--radius-field) bg-white ps-4 pe-12 text-sm font-medium text-charcoal',
             'ring-1 ring-transparent focus:ring-forest focus:outline-none disabled:opacity-60',
             '[&::-webkit-calendar-picker-indicator]:hidden',
-            error && 'ring-rose-ink',
+            error && 'ring-danger-ink',
           )}
           ref={(el) => {
             inputRef.current = el
@@ -253,7 +253,7 @@ function DateField({
         </button>
       </div>
       {error ? (
-        <p id="item-date-error" className="text-xs font-medium text-rose-ink">
+        <p id="item-date-error" className="text-xs font-medium text-danger-ink">
           {error}
         </p>
       ) : disabled ? (

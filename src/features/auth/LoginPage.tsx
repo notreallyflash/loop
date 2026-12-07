@@ -67,7 +67,7 @@ export function LoginPage() {
         {formError && (
           <p
             role="alert"
-            className="rounded-(--radius-field) bg-rose px-4 py-3 text-sm text-rose-ink"
+            className="rounded-(--radius-field) bg-danger px-4 py-3 text-sm text-danger-ink"
           >
             {formError}
           </p>
