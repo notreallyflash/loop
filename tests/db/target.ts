@@ -38,11 +38,30 @@ export function targetUrl(): URL {
   if (url.protocol !== 'postgresql:' && url.protocol !== 'postgres:') {
     throw new TargetRefused('VERIFY_LOOP_DB_URL must be a postgresql:// URL')
   }
+  // pg-connection-string copies query parameters into the connection config, and ?host= / ?port=
+  // override the URL's own host and port. Nothing may redirect the connection: refuse them all.
+  if (url.search !== '' || url.hash !== '') {
+    throw new TargetRefused('VERIFY_LOOP_DB_URL must not carry query parameters or a fragment')
+  }
   if (!LOOPBACK.has(url.hostname)) throw new TargetRefused('host must be the local loopback')
   if (Number(url.port) === LOOP_DB_PORT) throw new TargetRefused('port 55322 is the LOOP database')
   if (Number(url.port) !== VERIFY_PORT) throw new TargetRefused(`port must be ${VERIFY_PORT}`)
   if (url.pathname !== '/postgres') throw new TargetRefused('database must be "postgres"')
   return url
+}
+
+/**
+ * The pg connection settings for a URL that targetUrl() accepted, built from the validated parts
+ * only. Never pass the URL string to pg: its parser would re-derive the target itself.
+ */
+export function connectionConfig(url: URL) {
+  return {
+    host: url.hostname.replace(/^\[(.+)\]$/, '$1'), // [::1] -> ::1
+    port: Number(url.port),
+    database: decodeURIComponent(url.pathname.slice(1)),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+  }
 }
 
 /** A description safe to print: no user name or password. */
@@ -93,10 +112,7 @@ export async function checkDatabase(client: pg.Client): Promise<void> {
 export async function verifyTarget(): Promise<URL> {
   const url = targetUrl()
   checkContainer()
-  const client = new pg.Client({
-    connectionString: url.toString(),
-    application_name: 'loop_dbtest_guard',
-  })
+  const client = new pg.Client({ ...connectionConfig(url), application_name: 'loop_dbtest_guard' })
   await client.connect()
   try {
     await checkDatabase(client)

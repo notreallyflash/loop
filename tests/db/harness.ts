@@ -8,7 +8,7 @@
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
-import { checkContainer, checkDatabase, targetUrl } from './target.ts'
+import { checkContainer, checkDatabase, connectionConfig, targetUrl } from './target.ts'
 
 export const SCHEMA_MARK = 'loop-dbtest'
 export const RUN_SCHEMA = /^loop_dbtest_[0-9a-f]{12}_[sp]$/
@@ -36,7 +36,7 @@ let verified: Promise<void> | undefined
 /** Opens a guarded session. Every test connection goes through here. */
 export async function connect(label: string): Promise<Session> {
   const client = new pg.Client({
-    connectionString: targetUrl().toString(),
+    ...connectionConfig(targetUrl()), // validated parts only, never the raw URL string
     application_name: `loop_dbtest_${label}`.slice(0, 63),
     // A stuck test fails instead of hanging; no test legitimately waits this long.
     statement_timeout: 30_000,

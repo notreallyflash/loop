@@ -9,7 +9,7 @@
  */
 import pg from 'pg'
 import { RUN_SCHEMA, SCHEMA_MARK, dropRunSchemas } from './harness.ts'
-import { describeTarget, verifyTarget } from './target.ts'
+import { connectionConfig, describeTarget, verifyTarget } from './target.ts'
 
 const OUTSIDE_TESTS = `n.nspname !~ '^(pg_|loop_dbtest_)' and n.nspname <> 'information_schema'`
 
@@ -64,7 +64,7 @@ export default async function setup() {
   console.info(`[db tests] target verified: verify_loop at ${describeTarget(url)}`)
 
   const open = async (name: string) => {
-    const client = new pg.Client({ connectionString: url.toString(), application_name: name })
+    const client = new pg.Client({ ...connectionConfig(url), application_name: name })
     await client.connect()
     return client
   }
