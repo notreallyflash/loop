@@ -13,6 +13,30 @@ export const VERIFY_PROJECT = 'verify_loop'
 const LOOP_DB_PORT = 55322
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
 
+/**
+ * pg fills any setting the config leaves empty from PG* variables (PGOPTIONS can set any server
+ * setting, PGPASSFILE picks a credentials file). Falsy config values do not block them, so the
+ * only safe rule is that none may be set.
+ *
+ * NODE_PG_FORCE_NATIVE is different: pg reads it once, when the module is first imported, so this
+ * check runs too late to stop the switch to the native (libpq) driver. Refusing it here only stops
+ * a client from being created with that driver. (pg-native is not installed, so today the import
+ * itself fails.)
+ */
+const PG_ENVIRONMENT = /^(PG|NODE_PG_)/i
+
+type Target = Readonly<{
+  host: string
+  port: number
+  database: string
+  user: string
+  password: string
+  description: string
+}>
+
+/** Settings copied when targetUrl() accepted a URL. A URL object stays mutable, so its parts are copied. */
+const accepted = new WeakMap<URL, Target>()
+
 export class TargetRefused extends Error {
   constructor(reason: string) {
     super(`Database tests refused to run: ${reason}`)
@@ -20,13 +44,44 @@ export class TargetRefused extends Error {
   }
 }
 
+/** Refuses to run while pg could take connection or session settings from the environment. */
+function checkPgEnvironment(): void {
+  const names = Object.keys(process.env)
+    .filter((name) => PG_ENVIRONMENT.test(name))
+    .sort()
+  if (names.length > 0) {
+    throw new TargetRefused(`unset ${names.join(', ')}: pg would read them into the connection`)
+  }
+}
+
+/** The URL parser drops tabs, newlines and surrounding spaces, and reads an empty ? or # as none. */
+const hasHiddenOrQueryCharacters = (raw: string) =>
+  /[?#\s]/.test(raw) || [...raw].some((c) => c < ' ' || c === '\x7f')
+
+const decodeCredential = (value: string, name: string) => {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    throw new TargetRefused(`the ${name} in VERIFY_LOOP_DB_URL has a malformed percent-escape`)
+  }
+}
+
 /** Parses and checks VERIFY_LOOP_DB_URL without contacting anything. */
 export function targetUrl(): URL {
+  checkPgEnvironment()
   const raw = process.env.VERIFY_LOOP_DB_URL
   if (!raw) {
     throw new TargetRefused(
       'VERIFY_LOOP_DB_URL is not set. Add it to .env.local, using the DB URL from ' +
         '`npx supabase status --workdir <verify_loop workdir>`.',
+    )
+  }
+  // pg-connection-string copies query parameters into the connection config, and ?host= / ?port=
+  // override the URL's own host and port. Checked on the raw text, so that what is validated is
+  // exactly what was written: even an empty query or fragment is refused.
+  if (hasHiddenOrQueryCharacters(raw)) {
+    throw new TargetRefused(
+      'VERIFY_LOOP_DB_URL must not contain "?", "#", spaces or control characters',
     )
   }
   let url: URL
@@ -38,34 +93,52 @@ export function targetUrl(): URL {
   if (url.protocol !== 'postgresql:' && url.protocol !== 'postgres:') {
     throw new TargetRefused('VERIFY_LOOP_DB_URL must be a postgresql:// URL')
   }
-  // pg-connection-string copies query parameters into the connection config, and ?host= / ?port=
-  // override the URL's own host and port. Nothing may redirect the connection: refuse them all.
-  if (url.search !== '' || url.hash !== '') {
-    throw new TargetRefused('VERIFY_LOOP_DB_URL must not carry query parameters or a fragment')
-  }
   if (!LOOPBACK.has(url.hostname)) throw new TargetRefused('host must be the local loopback')
   if (Number(url.port) === LOOP_DB_PORT) throw new TargetRefused('port 55322 is the LOOP database')
   if (Number(url.port) !== VERIFY_PORT) throw new TargetRefused(`port must be ${VERIFY_PORT}`)
   if (url.pathname !== '/postgres') throw new TargetRefused('database must be "postgres"')
+  const user = decodeCredential(url.username, 'user name')
+  const password = decodeCredential(url.password, 'password')
+  // An empty one would be filled by pg from the OS user name or a pgpass file.
+  if (!user || !password) {
+    throw new TargetRefused('VERIFY_LOOP_DB_URL must give both a user name and a password')
+  }
+  accepted.set(
+    url,
+    Object.freeze({
+      host: url.hostname.replace(/^\[(.+)\]$/, '$1'), // [::1] -> ::1
+      port: VERIFY_PORT,
+      database: 'postgres',
+      user,
+      password,
+      description: `${url.hostname}:${url.port}${url.pathname}`,
+    }),
+  )
   return url
 }
 
+const acceptedTarget = (url: URL): Target => {
+  const target = accepted.get(url)
+  if (!target) throw new TargetRefused('the URL did not come from targetUrl()')
+  return target
+}
+
 /**
- * The pg connection settings for a URL that targetUrl() accepted, built from the validated parts
- * only. Never pass the URL string to pg: its parser would re-derive the target itself.
+ * The pg connection settings for a URL that targetUrl() accepted, as copied when it was accepted.
+ * Never pass the URL string to pg: its parser would re-derive the target itself.
+ *
+ * Caller contract: pass the result straight into `new pg.Client({ ...connectionConfig(url), … })`
+ * in the same expression. pg reads PG* variables when the client is constructed, so the
+ * environment check below only holds if nothing can run in between (no await, no stored config).
  */
 export function connectionConfig(url: URL) {
-  return {
-    host: url.hostname.replace(/^\[(.+)\]$/, '$1'), // [::1] -> ::1
-    port: Number(url.port),
-    database: decodeURIComponent(url.pathname.slice(1)),
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-  }
+  const { host, port, database, user, password } = acceptedTarget(url)
+  checkPgEnvironment() // pg reads the environment again when the client is created
+  return { host, port, database, user, password }
 }
 
 /** A description safe to print: no user name or password. */
-export const describeTarget = (url: URL) => `${url.hostname}:${url.port}${url.pathname}`
+export const describeTarget = (url: URL) => acceptedTarget(url).description
 
 /** Confirms that the only container publishing the port belongs to the verify_loop project. */
 export function checkContainer(): void {
