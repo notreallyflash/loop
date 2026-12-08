@@ -20,6 +20,7 @@
     "seed:demo": "node --env-file=.env.local scripts/seed-demo.ts",
     "test:rls": "vitest run --config vitest.integration.config.ts",
     "test:db": "vitest run --config vitest.db.config.ts",
+    "test:guard": "vitest run --config vitest.guard.config.ts",
     "icons:render": "node scripts/render-icons.ts"
   },
   "dependencies": {

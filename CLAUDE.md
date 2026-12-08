@@ -61,6 +61,7 @@ elevated once). Keep any new LOOP port inside that range.
 | Reset DB (migrations) | `npm run db:reset` then `npm run seed:demo`             |
 | Dev server            | `npm run dev`                                           |
 | Unit tests            | `npm test`                                              |
+| DB target guard tests | `npm run test:guard` (36 tests; no DB or credentials)   |
 | RLS integration tests | `npm run test:rls` (needs DB + demo seed)               |
 | E2E                   | `npm run test:e2e` (needs DB + demo seed)               |
 | Lint / types / format | `npm run lint` · `npm run typecheck` · `npm run format` |

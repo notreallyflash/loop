@@ -214,16 +214,23 @@ reversed twice; every outcome in the documented set; deadlock counter unchanged.
 
 ## 8. Repeatable database tests (`tests/db`)
 
-`npm run test:db` (Vitest, `vitest.db.config.ts`). Needs `VERIFY_LOOP_DB_URL` in `.env.local` or
-the environment; it is never printed.
+Two commands, two kinds of test:
+
+- **`npm run test:guard`** (`vitest.guard.config.ts`) runs only `target.test.ts`: 36 offline tests
+  of the target guard in `tests/db/target.ts`. No global setup, no `VERIFY_LOOP_*` loaded from
+  `.env` files, no database and no credentials. CI runs it on pushes to `main` and on pull
+  requests.
+- **`npm run test:db`** (`vitest.db.config.ts`) is the live suite: all 105 tests in `tests/db`,
+  the 36 guard tests included, against `verify_loop` only. It needs `VERIFY_LOOP_DB_URL` (in
+  `.env.local`, or the environment; the config loads only `VERIFY_LOOP_*` variables from `.env`
+  files) and is run locally on purpose, never in CI.
 
 **All 69 tests outside `target.test.ts` test the isolated verification model in
-`tests/db/sql`, not the production ledger.** `target.test.ts` (8 tests) tests the runner's
-own target guard.
+`tests/db/sql`, not the production ledger.**
 
 | File                  | Covers                                                                      |
 | --------------------- | --------------------------------------------------------------------------- |
-| `target.test.ts`      | the target guard refuses every URL except loopback `:55326/postgres`        |
+| `target.test.ts`      | the target guard (36 tests, offline): every refusal listed under Safety     |
 | `rules.test.ts`       | O1, O2, O3, O7/C2, LP code table matches the model                          |
 | `binding.test.ts`     | C1: normal, savepoint, EXCEPTION block, replay/LP002, LP007, retries        |
 | `ledger.test.ts`      | C4, P1, LP004, event immutability, LIFO undo                                |
@@ -232,10 +239,32 @@ own target guard.
 
 Safety:
 
-- **Target.** Every connection (`connect()` in `harness.ts`) requires a loopback URL on port
-  55326 (55322 is refused by name). Before its first query, Docker must report
-  `supabase_db_verify_loop` as the only container publishing that port, and the database must
+- **Target.** Every connection (global setup, and `connect()` in `harness.ts`) goes through
+  `targetUrl()` in `tests/db/target.ts`, which refuses before anything connects:
+  - an unset `VERIFY_LOOP_DB_URL`, or one that is not a `postgresql://` / `postgres://` URL;
+  - any `?`, `#`, whitespace or control character in the raw text. pg would let query
+    parameters such as `?host=` or `?port=` override the URL's own host and port, and the URL
+    parser silently drops some of these characters, so even an empty `?` or `#` is refused;
+  - a host other than `127.0.0.1`, `localhost` or `[::1]`; port 55322 (by name) or any port
+    but 55326; a database other than `postgres`;
+  - a missing user name or password (pg would otherwise take them from `PGUSER`/`PGPASSWORD`,
+    the OS user name or a pgpass file), or a malformed percent-escape in either (the message
+    names the field, never its value);
+  - any environment variable whose name starts with `PG` or `NODE_PG_`, in any letter case. pg
+    reads `PGOPTIONS`, `PGSSLMODE`, `PGPASSFILE` and others into the connection; the message
+    names the variables, never their values. `NODE_PG_FORCE_NATIVE` is read when pg is first
+    imported, so refusing it stops a client being created, not the driver switch itself.
+
+  pg never receives the URL string. `connectionConfig()` hands it only host, port, database,
+  user and password, copied when `targetUrl()` accepted the URL: a URL object that did not come
+  from `targetUrl()` is refused, and later changes to an accepted one have no effect. It repeats
+  the `PG`/`NODE_PG_` check, which holds only because every caller passes its result straight
+  into `new pg.Client({ ...connectionConfig(url), … })` in the same expression; that is a
+  documented caller contract, not enforced by the code. The URL and credentials are never
+  printed (only `host:port/postgres`). Before the first query, Docker must report
+  `supabase_db_verify_loop` as the only container publishing port 55326, and the database must
   have no auth users and at most one household.
+
 - **Isolation.** Each test file creates its own `loop_dbtest_<random>_s/_p` schemas, marked with a
   comment, and drops them in `afterAll`; the drop refuses any schema without that pattern and
   marker. Marked schemas older than ten minutes (from an interrupted run) are removed at start.
