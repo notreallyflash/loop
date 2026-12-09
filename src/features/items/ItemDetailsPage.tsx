@@ -16,6 +16,7 @@ import { ItemNotFound } from './EditItemPage'
 import { saveErrorMessage } from './errors'
 import { isUuid, STORAGE_OPTIONS } from './item-schema'
 import { withoutNotice, type ItemNavState } from './navigation'
+import { useLocalToday } from './useLocalToday'
 
 type Closing = Exclude<ItemStatus, 'active'>
 
@@ -218,6 +219,7 @@ function Notices({
 }
 
 function Hero({ item }: { item: ItemWithUrgency }) {
+  const today = useLocalToday()
   const closedOn = item.status_changed_at && format(new Date(item.status_changed_at), 'd MMM yyyy')
   return (
     <section className="flex flex-col items-center gap-3 rounded-(--radius-hero) bg-sage px-6 py-8 text-center">
@@ -234,7 +236,7 @@ function Hero({ item }: { item: ItemWithUrgency }) {
         <>
           <StatusBadge urgency={item.urgency} surface="sage" />
           <p className="text-label text-charcoal tabular-nums">
-            {describeDate(item.date_type, item.date)}
+            {describeDate(item.date_type, item.date, today)}
           </p>
         </>
       ) : (

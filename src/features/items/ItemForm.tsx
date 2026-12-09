@@ -231,7 +231,7 @@ function DateField({
           max="2100-12-31"
           className={clsx(
             'h-[41px] w-full rounded-(--radius-field) bg-white ps-4 pe-12 text-sm font-medium text-charcoal',
-            'ring-1 ring-transparent focus:ring-forest focus:outline-none disabled:opacity-60',
+            'ring-1 ring-transparent disabled:opacity-60',
             '[&::-webkit-calendar-picker-indicator]:hidden',
             error && 'ring-danger-ink',
           )}

@@ -216,9 +216,11 @@ reversed twice; every outcome in the documented set; deadlock counter unchanged.
 
 Two commands, two kinds of test:
 
-- **`npm run test:guard`** (`vitest.guard.config.ts`) runs only `target.test.ts`: 36 offline tests
-  of the target guard in `tests/db/target.ts`. No global setup, no `VERIFY_LOOP_*` loaded from
-  `.env` files, no database and no credentials. CI runs it on pushes to `main` and on pull
+- **`npm run test:guard`** (`vitest.guard.config.ts`) runs `target.test.ts` (36 offline tests of
+  the target guard in `tests/db/target.ts`) and, from `tests/cleanup`, the offline tests of the
+  run-scoped test cleanup, its Supabase adapter, run IDs and the sign-out guards, and from
+  `tests/seed` the demo seed's safety rules and its Supabase adapter (429 in all). No global
+  setup, no `.env` files loaded, no database and no credentials. CI runs it on pushes to `main` and on pull
   requests.
 - **`npm run test:db`** (`vitest.db.config.ts`) is the live suite: all 105 tests in `tests/db`,
   the 36 guard tests included, against `verify_loop` only. It needs `VERIFY_LOOP_DB_URL` (in

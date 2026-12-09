@@ -65,7 +65,9 @@ test('full item lifecycle: add, see everywhere, edit, use, undo, discard', async
 
   // --- Open from Today; back returns to Today ------------------------------
   await page.getByRole('link', { name: /^Labneh/ }).click()
-  await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Today', exact: true }),
+  ).toBeVisible()
 
   // --- Edit -----------------------------------------------------------------
   await page.getByRole('link', { name: 'Edit item' }).click()
@@ -189,12 +191,18 @@ test('validates inline, saves an item with no date, and cancels', async ({ page 
 })
 
 test('shows a clear error when saving fails, and keeps what was typed', async ({ page }) => {
-  await signInAsDemo(page, '/add')
-  await page.route('**/rest/v1/items*', (route) =>
-    route.request().method() === 'POST'
-      ? route.fulfill({ status: 500, body: '{"message":"boom"}' })
-      : route.continue(),
-  )
+  // A new household of this run's own, never the demo: if the fake failure below ever stopped
+  // matching, the save would only reach this run's account (removed by test:cleanup).
+  await signUpNewUser(page, 'Leena')
+  // Installed before the form opens: every write to items is answered here and never reaches the
+  // server; reads go through.
+  let blockedWrites = 0
+  await page.route('**/rest/v1/items*', (route) => {
+    if (['GET', 'HEAD'].includes(route.request().method())) return route.continue()
+    blockedWrites++
+    return route.fulfill({ status: 500, body: '{"message":"boom"}' })
+  })
+  await page.goto('/add')
   await expect(page.getByLabel('Category')).toBeEnabled()
   await page.getByLabel('Item name').fill('Dates')
   await page.getByLabel('Category').selectOption({ label: 'Fruit' })
@@ -205,6 +213,10 @@ test('shows a clear error when saving fails, and keeps what was typed', async ({
   await expect(page).toHaveURL(/\/add$/)
   await expect(page.getByLabel('Item name')).toHaveValue('Dates')
   await expect(page.getByRole('button', { name: 'Save to inventory' })).toBeEnabled()
+  // The error came from the blocked save, and nothing was stored.
+  expect(blockedWrites, 'save requests answered by the test').toBeGreaterThan(0)
+  await page.goto('/inventory')
+  await expect(page.getByText('Your inventory is empty')).toBeVisible()
 })
 
 test('shows not-found and load-error states on item details, with retry', async ({ page }) => {

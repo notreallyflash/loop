@@ -13,7 +13,8 @@ export const STORAGE_FILTERS: { value: StorageFilter; label: string }[] = [
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'added', label: 'Recently added' },
-  { value: 'expiry', label: 'Expiry date' },
+  // Value stays 'expiry' (it is in shared URLs); the label covers Use-by, Best-before and Expiry.
+  { value: 'expiry', label: 'Labelled date' },
   { value: 'name', label: 'Name (A–Z)' },
 ]
 

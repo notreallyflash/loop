@@ -34,7 +34,7 @@ export function TextField({
         aria-describedby={describedBy}
         className={clsx(
           'h-[41px] rounded-(--radius-field) bg-white px-4 text-sm font-medium text-charcoal placeholder:text-muted',
-          'ring-1 ring-transparent focus:ring-forest focus:outline-none',
+          'ring-1 ring-transparent',
           error && 'ring-danger-ink',
         )}
         {...rest}

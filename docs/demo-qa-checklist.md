@@ -1,0 +1,176 @@
+# Demo QA checklist
+
+A pass to tick off before the 20 Dec 2026 demo. Check every screen at both sizes:
+**393 × 852** (iPhone frame, bottom bar + top-bar icon links) and **1280 × 800** (sidebar).
+
+Tags used below:
+
+- **[auto]** covered by automated tests (file named). The full E2E suite last ran on 9 Dec 2026
+  (run `lt-20261209t111121-cff0f53d`): **78/78 passed**, 39 at 393 × 852 and 39 at 1280 × 800,
+  with no failures, retries or flaky tests. _Passed 9 Dec_ below marks E2E coverage from that run.
+  One later change is not covered by it: the Reminders "No date recorded" panel layout at narrow
+  widths (unit test and screenshots only). After any further change, run `npm run test:e2e`
+  again (needs the local DB and demo seed) before relying on it. An **[auto]** pass never replaces
+  the **[browser]**, **[data]** and **[visual]** checks beside it; those are still to do.
+- **[browser]** needs a person in a real browser.
+- **[data]** depends on freshly seeded demo data.
+- **[visual]** needs human visual inspection (layout, colour, polish).
+
+## 1. Before you start: demo data freshness
+
+Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago" and the Insights
+"Last 30 days" figures shift every day after seeding.
+
+- [ ] **[data]** Re-seed close to the demo (ideally the same morning): `npm run seed:demo` (dry run,
+      local 55321 only), review the plan, then
+      `npm run seed:demo -- --apply --expect-plan=<fingerprint from the dry run>`.
+- [ ] **[data]** After seeding, Today shows Spinach as "Use today" and Hummus as "Date passed"
+      (seed-day state). If not, the seed is stale.
+- [ ] **[auto]** The E2E specs do not assume the seed day: date wording and pills are computed for
+      today from the seed day read back from the demo (`inventory.spec.ts`) or checked as
+      invariants (`foundation.spec.ts`, `reminders.spec.ts`, `insights.spec.ts`), so a stale seed
+      does not fail them. Freshness for the demo itself is still the **[data]** check above.
+- [ ] **[data]** Nobody has marked, edited or ticked anything in the demo household since seeding
+      (E2E specs only read it: every change, including the simulated save failure, is made in a
+      run-scoped account of its own; rehearsals may not be so careful).
+- [ ] **[auto]** Fixture totals and shopping story: `src/test/demo-data.test.ts`; seed safety rules:
+      `tests/seed/seed.test.ts`, `tests/seed/shopping-only.test.ts` (`npm run test:guard`).
+- [ ] **[browser]** Leftover E2E accounts: run `npm run test:cleanup -- --run <id>` (dry run, then
+      `--apply`) for each run ID printed by test runs you no longer need.
+
+## 2. Sign in and demo entry
+
+- [ ] **[auto]** Redirect to sign-in, wrong-password error, demo sign-in, new-user sign-up:
+      `tests/e2e/foundation.spec.ts`. Demo walk-through (every screen, no sign-out)
+      and a run-scoped sign-in → sign-out journey:
+      `tests/e2e/demo-journey.spec.ts`. Both _passed 9 Dec_.
+- [ ] **[auto]** E2E never signs the demo account out: every demo sign-in blocks the sign-out
+      request in the browser (`tests/e2e/demo-session.ts`), enforced offline by
+      `tests/cleanup/demo-session.test.ts` (passing). Sign-out is walked through with a run-scoped
+      account in `tests/e2e/demo-journey.spec.ts` (_passed 9 Dec_).
+- [ ] **[auto]** Sign out is current-device only (scope `local`) from both buttons, clears cached
+      data, goes to /login, keeps protected pages behind it after a reload, never shows one user's
+      household to the next, and reports a failed sign-out: `src/features/auth/sign-out.test.ts`,
+      `session-flow.test.tsx`, `src/app/layouts/AppShell.test.tsx` (passing, mocked Supabase).
+- [ ] **[browser]** Two devices (not provable offline): sign in as one run-scoped account in two
+      browsers, sign out in one, then reload the other after its access token expires (automated
+      in `demo-journey.spec.ts` "signing out on one device…", _passed 9 Dec_). The other must
+      stay signed in; the signed-out one must not come back from its old session.
+- [ ] **[browser]** "Explore the demo household" button appears only when `VITE_DEMO_EMAIL` and
+      `VITE_DEMO_PASSWORD` are set for the build; confirm it signs in on the demo machine.
+- [ ] **[browser]** Sign out works from Account (mobile) and from the sidebar (desktop). Covered
+      for a run-scoped account by `demo-journey.spec.ts` (_passed 9 Dec_).
+
+## 3. Today
+
+- [ ] **[auto]** Unit: `src/features/today/TodayPage.test.tsx`. E2E (_passed 9 Dec_):
+      `tests/e2e/foundation.spec.ts`: heading, greeting names the demo user (the greeting word is
+      not checked), attention count, "Use first" order (Hummus first with "Date passed", then
+      Spinach with a pill that agrees with its date wording on any day), Primary nav; empty state
+      for a new user: same file.
+- [ ] **[data]** The attention count and the "Use first" list tell the intended story on demo day.
+- [ ] **[visual]** Greeting, hero card, status pills (filled, readable), no sideways scroll.
+
+## 4. Inventory: search, filters, sort
+
+- [ ] **[auto]** Unit: `src/features/inventory/filter.test.ts`, `InventoryPage.test.tsx`. E2E
+      (_passed 9 Dec_): list, storage filter, search, sort (the "Labelled date" option,
+      chosen by its URL value `expiry`, and A–Z), URL-kept filters, no-results, loading,
+      error/retry, empty: `tests/e2e/inventory.spec.ts`.
+- [ ] **[auto]** Every demo row's date wording, status pill and "Added N d ago" are checked against
+      the seed day read from Spinach's "Labelled date" on its details page, computed for today with
+      `src/lib/expiry.ts`, so the spec passes on any day after seeding (`inventory.spec.ts`).
+- [ ] **[data]** On demo day the rows tell the intended story; "Best before today" and "Added 2 d
+      ago" on Spinach appear only on the seed day.
+- [ ] **[visual]** Chips, search field and sort control line up at 393px; row text never clips badly.
+
+## 5. Add, edit, details
+
+- [ ] **[auto]** Unit: `src/features/items/item-schema.test.ts`, `navigation.test.ts`,
+      `errors.test.ts`, `ItemDetailsPage.test.tsx`, `src/components/ui/ChoiceGroup.test.tsx`,
+      `ConfirmDialog.test.tsx`. E2E (_passed 9 Dec_): add → edit → used → undo → discard →
+      restore, validation, save error (in a new run-scoped account: the save is answered by the
+      test, which checks it was intercepted and that the inventory stayed empty), details
+      not-found/error: `tests/e2e/items.spec.ts`.
+- [ ] **[browser]** Date picker ("Open calendar") works by mouse, touch and keyboard.
+- [ ] **[browser]** During the demo, add/edit only in a throwaway account, or re-seed afterwards.
+- [ ] **[visual]** "Scan a product · Coming soon" card reads as deliberately inactive.
+
+## 6. Shopping list
+
+- [ ] **[auto]** Unit: `src/features/shopping/*.test.ts(x)`. E2E (_passed 9 Dec_): opened
+      from the top-bar "More" nav (mobile) or the sidebar (desktop), demo "already in stock" card,
+      add/tick/clear/remove in a new household, load error, failed change rolled back:
+      `tests/e2e/shopping.spec.ts`. RLS: `tests/integration/shopping-list-rls.test.ts`.
+- [ ] **[data]** If only the list needs refreshing: `npm run seed:demo -- --shopping-only` (dry
+      run), then `--apply`.
+- [ ] **[visual]** Ticked rows are crossed out in place; "In stock" hints are readable.
+
+## 7. Reminders
+
+- [ ] **[auto]** Unit: `src/features/reminders/group.test.ts`, `RemindersPage.test.tsx`.
+      E2E (_passed 9 Dec_): `tests/e2e/reminders.spec.ts`: groups use the shared urgency
+      labels in order Date passed → Use today → Expiring soon, heading counts match rows, a reminder
+      opens its item and Back returns, new-household empty state, load error with retry.
+- [ ] **[data]** Which groups appear depends on days since seeding; check the mix on demo day.
+- [ ] **[visual]** Group headings, counts and pills; the "No date recorded" panel.
+
+## 8. Insights
+
+- [ ] **[auto]** Unit: `src/features/insights/summary.test.ts`, `api.test.tsx`,
+      `InsightsPage.test.tsx`. E2E (_passed 9 Dec_): `tests/e2e/insights.spec.ts`: period
+      toggle, all-history used/discarded counts and recorded value from the fixture, "Price
+      recorded for N of M", newest history first, details and Back, empty history, an unpriced
+      discarded item, load error with retry.
+- [ ] **[data]** "Last 30 days" figures depend on days since seeding; check they look right on
+      demo day.
+- [ ] **[browser]** A mixed case (some discarded items priced, some not) cannot be produced in the
+      app (the add form has no price field); only unit tests cover "Items without a price aren’t
+      included".
+- [ ] **[visual]** Forest counts card, KWD shown with 3 decimals, no estimated savings anywhere.
+
+## 9. Not found (404)
+
+- [ ] **[auto]** Unit: `src/features/not-found/NotFoundPage.test.tsx`. E2E (_passed 9 Dec_):
+      `tests/e2e/not-found.spec.ts`: unknown and nested unknown addresses, no "Coming soon",
+      Go to Today / Open inventory links, signed-out visitors sent to sign in.
+- [ ] **[visual]** 404 card centred at both sizes, navigation still present.
+
+## 10. Loading, empty and error states
+
+- [ ] **[auto]** (_passed 9 Dec_) Loading: inventory skeleton (`inventory.spec.ts`).
+      Error/retry (route interception, browser-only): inventory, item details, shopping list,
+      reminders and insights. Empty: Today, inventory, shopping list, reminders and insights for a
+      new account.
+- [ ] **[browser]** With DevTools throttled to Slow 3G, every screen shows a skeleton or spinner,
+      never a blank page or a flash of the empty state.
+- [ ] **[browser]** With the local Supabase stopped (or DevTools offline) each screen shows its
+      error with "Try again", and recovers once the connection is back.
+
+## 11. Keyboard, focus and accessibility
+
+- [ ] **[auto]** Confirm dialog focus and Escape: `tests/e2e/items.spec.ts` (_passed 9 Dec_),
+      `src/components/ui/ConfirmDialog.test.tsx`; first invalid field focused on save: `items.spec.ts`.
+- [ ] **[browser]** Tab through every screen: order follows the layout, nothing is skipped or trapped.
+- [ ] **[visual]** A visible focus ring on every link, button, chip, checkbox and field (on ivory,
+      sage and forest surfaces).
+- [ ] **[browser]** Screen reader spot-check (NVDA or VoiceOver): nav names "Primary" / "More",
+      icon links announce "Shopping list", "Reminders", "Account"; status pills read their label.
+
+## 12. Responsive navigation
+
+- [ ] **[auto]** Unit: `src/app/layouts/AppShell.test.tsx`. E2E (_passed 9 Dec_): Primary
+      nav and current page (`foundation.spec.ts`); top-bar and sidebar links to Shopping list,
+      Reminders, Insights, Account at both sizes (`demo-journey.spec.ts`, `shopping.spec.ts`,
+      `reminders.spec.ts`, `insights.spec.ts`).
+- [ ] **[visual]** Resize across 1024px: bottom bar ↔ sidebar switch cleanly; bottom bar never
+      covers the last row of content; no sideways scroll at 393px.
+- [ ] **[visual]** Active tab/link is clearly marked in both layouts.
+
+## 13. Console and network
+
+- [ ] **[auto]** Uncaught page errors during the demo walk-through: `demo-journey.spec.ts`
+      (_passed 9 Dec_).
+- [ ] **[browser]** DevTools Console: no errors or React warnings on any screen, at either size.
+- [ ] **[browser]** DevTools Network: no failed (4xx/5xx) requests on a normal walk-through; REST
+      calls go only to the local Supabase (`127.0.0.1:55321`).

@@ -1,12 +1,14 @@
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Notice } from '@/components/ui/Notice'
 import { useHousehold } from '@/features/items/api'
-import { supabase } from '@/lib/supabase'
 import { useAuth } from './auth-context'
+import { useSignOut } from './useSignOut'
 
 export function AccountPage() {
   const { session } = useAuth()
   const household = useHousehold()
+  const { signOut, pending, error: signOutError } = useSignOut()
 
   return (
     <div className="flex max-w-xl flex-col gap-8">
@@ -16,7 +18,13 @@ export function AccountPage() {
         <Row term="Household" value={household.data?.name ?? '…'} />
         <Row term="Currency" value={household.data?.currency ?? '…'} />
       </dl>
-      <Button variant="secondary" onClick={() => supabase.auth.signOut()} className="self-start">
+      {signOutError && <Notice tone="error">{signOutError}</Notice>}
+      <Button
+        variant="secondary"
+        onClick={() => void signOut()}
+        loading={pending}
+        className="self-start"
+      >
         Sign out
       </Button>
     </div>

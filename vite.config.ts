@@ -15,6 +15,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
-    css: false,
+    // CSS stays off in tests, except the raw text of the global stylesheet, which focus.test.ts
+    // reads to check the shared :focus-visible rule. Plain CSS imports are still stubbed.
+    css: { include: [/\/src\/styles\/index\.css\?raw$/] },
   },
 })

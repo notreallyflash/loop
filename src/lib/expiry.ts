@@ -103,6 +103,51 @@ export function describeDate(
   return `${lead} in ${plural(days, 'day')}`
 }
 
+/*
+ * Attention wording shared by Today and Reminders. "Needs attention" = Date passed, Use today or
+ * Expiring soon. It names no date type (so it is right for Use-by, Best-before and Expiry alike)
+ * and only restates the label: never whether something is safe.
+ */
+
+/** Count headline: "Nothing needs attention", "1 item needs your attention", "3 items need …". */
+export function attentionSummary(count: number): string {
+  if (count <= 0) return 'Nothing needs attention'
+  return `${count} ${count === 1 ? 'item needs' : 'items need'} your attention`
+}
+
+/** One line under the headline, explaining what "attention" means for this count. */
+export function attentionDetail(
+  count: number,
+  thresholds: ExpiryThresholds = EXPIRY_THRESHOLDS,
+): string {
+  if (count <= 0)
+    return `No labelled dates have passed or fall within the next ${plural(thresholds.soonMaxDays, 'day')}.`
+  return count === 1
+    ? 'Its labelled date has passed or is coming up.'
+    : 'Their labelled dates have passed or are coming up.'
+}
+
+/** Reminders page description. Reminders are in-app only: no push or email claims. */
+export const REMINDERS_DESCRIPTION =
+  'Items whose labelled date has passed or is coming up. Shown here in the app only.'
+
+/** Shown when there are items but none of them needs attention. */
+export const ALL_CLEAR = {
+  title: 'All clear',
+  body: 'No items are close to their labelled date.',
+} as const
+
+/** Shown when there are no items at all, so nothing can need attention yet. */
+export const NO_ITEMS_TO_REMIND =
+  'Add items with their labelled date and LOOP will show here when one needs attention.'
+
+/** Items with no labelled date are never in the attention list; this says so. */
+export function undatedNote(count: number): string {
+  return count === 1
+    ? '1 item has no date recorded, so it isn’t included here.'
+    : `${count} items have no date recorded, so they aren’t included here.`
+}
+
 /**
  * Item details "What next?" guidance. Restates the label only: no claims about
  * whether food is safe, and Use-by / Best-before / Expiry stay unnamed here so

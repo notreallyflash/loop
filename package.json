@@ -21,6 +21,7 @@
     "test:rls": "vitest run --config vitest.integration.config.ts",
     "test:db": "vitest run --config vitest.db.config.ts",
     "test:guard": "vitest run --config vitest.guard.config.ts",
+    "test:cleanup": "node --env-file=.env.local scripts/test-cleanup.ts",
     "icons:render": "node scripts/render-icons.ts"
   },
   "dependencies": {
