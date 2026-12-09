@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      # Offline database target guard tests; no database, no secrets.
+      # Offline guard tests (DB target guard, test cleanup, run IDs, demo seed rules and its
+      # Supabase adapter against mocks); no database, no secrets.
       - run: npm run test:guard
       - run: npm run build

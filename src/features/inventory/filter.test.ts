@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemWithUrgency } from '@/features/items/api'
+import { itemRow, localTime } from '@/features/items/test-support'
+import { withUrgencyByRank } from '@/features/items/urgency'
 import type { Urgency } from '@/lib/expiry'
-import { DEFAULT_QUERY, filterAndSortItems, parseSort, parseStorage } from './filter'
+import { DEFAULT_QUERY, filterAndSortItems, parseSort, parseStorage, SORT_OPTIONS } from './filter'
 
 let seq = 0
 function item(
@@ -120,7 +122,7 @@ describe('filterAndSortItems', () => {
     ).toEqual([])
   })
 
-  it('sorts by expiry: most urgent first, undated last', () => {
+  it('sorts by labelled date: most urgent first, undated last', () => {
     expect(names(filterAndSortItems(items, { ...DEFAULT_QUERY, sort: 'expiry' }))).toEqual([
       'Hummus',
       'Spinach',
@@ -158,5 +160,76 @@ describe('URL param parsing', () => {
     expect(parseStorage('freezer')).toBe('freezer')
     expect(parseSort('price')).toBe('added')
     expect(parseSort('expiry')).toBe('expiry')
+  })
+})
+
+describe('sort by labelled date, with urgency on the current local day', () => {
+  const on = localTime(2026, 12, 9, 23, 59)
+  const rows = [
+    itemRow('Undated A', null, null),
+    itemRow('Four days', 'best_before', '2026-12-13'),
+    itemRow('Far off', 'expiry', '2027-08-01'),
+    itemRow('Three days', 'expiry', '2026-12-12'),
+    itemRow('One day', 'use_by', '2026-12-10'),
+    itemRow('Today', 'best_before', '2026-12-09'),
+    itemRow('Passed long ago', 'expiry', '2026-11-01'),
+    itemRow('Passed yesterday', 'use_by', '2026-12-08'),
+    itemRow('Undated B', 'use_by', null),
+  ]
+  const sorted = (today: Date) =>
+    filterAndSortItems(withUrgencyByRank(rows, today), { ...DEFAULT_QUERY, sort: 'expiry' })
+
+  it('orders Use-by, Best-before and Expiry together by date, past first, undated last', () => {
+    const list = sorted(on)
+    expect(names(list)).toEqual([
+      'Passed long ago',
+      'Passed yesterday',
+      'Today',
+      'One day',
+      'Three days',
+      'Four days',
+      'Far off',
+      'Undated A',
+      'Undated B',
+    ])
+    expect(list.map((i) => i.urgency)).toEqual([
+      'passed',
+      'passed',
+      'today',
+      'soon',
+      'soon',
+      'later',
+      'later',
+      'none',
+      'none',
+    ])
+  })
+
+  it('uses the given day: after midnight the same rows move one tier along', () => {
+    const list = sorted(localTime(2026, 12, 10, 0, 0))
+    expect(Object.fromEntries(list.map((i) => [i.name, i.urgency]))).toEqual({
+      'Passed long ago': 'passed',
+      'Passed yesterday': 'passed',
+      Today: 'passed',
+      'One day': 'today',
+      'Three days': 'soon',
+      'Four days': 'soon',
+      'Far off': 'later',
+      'Undated A': 'none',
+      'Undated B': 'none',
+    })
+    expect(names(list).slice(0, 4)).toEqual([
+      'Passed long ago',
+      'Passed yesterday',
+      'Today',
+      'One day',
+    ])
+  })
+})
+
+describe('sort options', () => {
+  it('labels the date sort "Labelled date" but keeps the "expiry" URL value', () => {
+    expect(SORT_OPTIONS.find((o) => o.value === 'expiry')?.label).toBe('Labelled date')
+    expect(SORT_OPTIONS.some((o) => o.label === 'Expiry date')).toBe(false)
   })
 })

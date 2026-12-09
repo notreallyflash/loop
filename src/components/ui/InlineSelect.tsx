@@ -33,7 +33,7 @@ export function InlineSelect<T extends string>({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
-        className="cursor-pointer appearance-none rounded-(--radius-field) bg-transparent py-2 ps-2 pe-7 text-sm text-charcoal hover:bg-sage/60 focus:ring-1 focus:ring-forest focus:outline-none"
+        className="cursor-pointer appearance-none rounded-(--radius-field) bg-transparent py-2 ps-2 pe-7 text-sm text-charcoal hover:bg-sage/60"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

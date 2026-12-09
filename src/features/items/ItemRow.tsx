@@ -6,6 +6,7 @@ import { describeDate } from '@/lib/expiry'
 import { formatAddedAgo, formatQuantity } from '@/lib/format'
 import type { ItemWithUrgency } from './api'
 import { CategoryIcon } from './CategoryIcon'
+import { useLocalToday } from './useLocalToday'
 
 const STORAGE_LABEL = { fridge: 'Fridge', freezer: 'Freezer', pantry: 'Pantry' } as const
 
@@ -23,7 +24,9 @@ type ItemRowProps = {
  */
 export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
   const location = useLocation()
-  const dateText = describeDate(item.date_type, item.date)
+  // Same local day as the badge's urgency (useActiveItems), so the two always agree.
+  const today = useLocalToday()
+  const dateText = describeDate(item.date_type, item.date, today)
   const meta = [
     item.category?.name,
     STORAGE_LABEL[item.storage],
@@ -36,18 +39,21 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
       // Lets the details screen return to Today or to the same filtered Inventory.
       state={{ from: location.pathname + location.search }}
       className={clsx(
-        'group flex items-center gap-3 rounded-(--radius-card) px-4 transition-colors',
+        'group items-center rounded-(--radius-card) px-4 transition-colors',
         // Inset ring = 1px hairline without changing the card's size.
         variant === 'full'
-          ? 'min-h-[76px] bg-surface py-3 ring-1 ring-line ring-inset hover:bg-canvas'
-          : 'min-h-17 bg-sage py-3 hover:bg-sage/70',
+          ? // Phones: status and "Added" get their own line under the text, so the text keeps
+            // the card's width. From `sm` the status is a column beside the text again.
+            'grid min-h-[76px] grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-3 gap-y-2 bg-surface py-3 ring-1 ring-line ring-inset hover:bg-canvas sm:grid-cols-[2rem_minmax(0,1fr)_auto_auto]'
+          : 'flex min-h-17 gap-3 bg-sage py-3 hover:bg-sage/70',
       )}
     >
-      <span className="grid size-8 shrink-0 place-items-center">
+      {/* Grid placement classes only affect the `full` grid; the compact flex row ignores them. */}
+      <span className="row-span-2 grid size-8 shrink-0 place-items-center sm:row-span-1">
         <CategoryIcon icon={item.category?.icon} />
       </span>
 
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="col-start-2 row-start-1 flex min-w-0 flex-1 flex-col gap-0.5">
         <span
           className={clsx(
             'truncate font-bold text-charcoal',
@@ -76,7 +82,14 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
         <span className="line-clamp-2 text-xs text-muted tabular-nums">{dateText}</span>
       </span>
 
-      <span className="flex shrink-0 flex-col items-end gap-1">
+      <span
+        className={clsx(
+          'flex shrink-0 gap-1',
+          variant === 'full'
+            ? 'col-start-2 row-start-2 flex-wrap items-center gap-x-3 sm:col-start-3 sm:row-start-1 sm:flex-col sm:flex-nowrap sm:items-end'
+            : 'flex-col items-end',
+        )}
+      >
         <StatusBadge urgency={item.urgency} />
         {variant === 'full' && (
           <span className="text-2xs text-muted tabular-nums">{formatAddedAgo(item.added_at)}</span>
@@ -87,7 +100,7 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
         <Icon
           name="chevron-down"
           size={18}
-          className="-me-1 shrink-0 -rotate-90 text-muted rtl:rotate-90"
+          className="col-start-3 row-span-2 row-start-1 -me-1 shrink-0 -rotate-90 text-muted sm:col-start-4 sm:row-span-1 rtl:rotate-90"
         />
       )}
     </Link>

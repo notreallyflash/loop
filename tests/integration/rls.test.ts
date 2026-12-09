@@ -1,17 +1,19 @@
 /**
  * Row-level security checks against the running local Supabase, using real
  * Auth sessions with the public (publishable) key — exactly what the browser
- * gets. Requires `npm run db:start` and `npm run seed:demo`.
+ * gets. Requires `npm run db:start` and `npm run seed:demo -- --apply`.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { demoCredentials } from '../../scripts/demo-data.ts'
 import type { Database } from '../../src/types/database.ts'
+import { cleanupRunUsers } from '../cleanup/cleanup.ts'
+import { createSupabaseCleanupStore } from '../cleanup/supabase-store.ts'
+import { currentRunId, testEmail } from '../support/test-run.ts'
 
 const url = process.env.VITE_SUPABASE_URL!
 const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY!
-const secret = process.env.SUPABASE_SECRET_KEY!
-const demoEmail = process.env.DEMO_EMAIL ?? 'demo@loop.test'
-const demoPassword = process.env.DEMO_PASSWORD!
+const { email: demoEmail, password: demoPassword } = demoCredentials(process.env)
 
 const client = () =>
   createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -25,10 +27,13 @@ let demoItemId: string
 beforeAll(async () => {
   demo = client()
   const { error } = await demo.auth.signInWithPassword({ email: demoEmail, password: demoPassword })
-  if (error) throw new Error(`Demo sign-in failed — run npm run seed:demo first (${error.message})`)
+  if (error)
+    throw new Error(
+      `Demo sign-in failed — run npm run seed:demo -- --apply first (${error.message})`,
+    )
 
   other = client()
-  const email = `rls-${Date.now()}@loop.test`
+  const email = testEmail(currentRunId(), 'rls-other')
   const { data, error: signUpErr } = await other.auth.signUp({
     email,
     password: 'another-user-123',
@@ -38,10 +43,16 @@ beforeAll(async () => {
   otherUserId = data.user.id
 })
 
+// Household first, then the user, and only this suite's own account of this run: see
+// tests/cleanup/cleanup.ts. Any unexpected state (another member, a demo household, a second
+// household) refuses loudly and deletes nothing; `npm run test:cleanup` can then inspect the run.
 afterAll(async () => {
   if (!otherUserId) return
-  const admin = createClient(url, secret, { auth: { persistSession: false } })
-  await admin.auth.admin.deleteUser(otherUserId)
+  await cleanupRunUsers(createSupabaseCleanupStore(process.env), {
+    runId: currentRunId(),
+    demoEmail,
+    userIds: [otherUserId],
+  })
 })
 
 describe('demo account', () => {

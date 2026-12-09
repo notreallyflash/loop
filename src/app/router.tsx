@@ -4,13 +4,16 @@ import { AuthLayout } from '@/features/auth/AuthLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RedirectIfAuthed, RequireAuth } from '@/features/auth/RequireAuth'
 import { SignupPage } from '@/features/auth/SignupPage'
+import { InsightsPage } from '@/features/insights/InsightsPage'
 import { InventoryPage } from '@/features/inventory/InventoryPage'
 import { AddItemPage } from '@/features/items/AddItemPage'
 import { EditItemPage } from '@/features/items/EditItemPage'
 import { ItemDetailsPage } from '@/features/items/ItemDetailsPage'
+import { NotFoundPage } from '@/features/not-found/NotFoundPage'
+import { RemindersPage } from '@/features/reminders/RemindersPage'
+import { ShoppingListPage } from '@/features/shopping/ShoppingListPage'
 import { TodayPage } from '@/features/today/TodayPage'
 import { AppShell } from './layouts/AppShell'
-import { PlaceholderPage } from './PlaceholderPage'
 
 export const router = createBrowserRouter([
   {
@@ -36,31 +39,11 @@ export const router = createBrowserRouter([
           { path: '/items/:id', element: <ItemDetailsPage /> },
           { path: '/items/:id/edit', element: <EditItemPage /> },
           { path: '/add', element: <AddItemPage /> },
-          {
-            path: '/insights',
-            element: (
-              <PlaceholderPage
-                title="Your impact"
-                description="Small habits. Meaningful progress."
-                icon="insights"
-              />
-            ),
-          },
-          {
-            path: '/reminders',
-            element: (
-              <PlaceholderPage
-                title="Reminders"
-                description="Stay ahead of what needs attention."
-                icon="bell"
-              />
-            ),
-          },
+          { path: '/shopping', element: <ShoppingListPage /> },
+          { path: '/insights', element: <InsightsPage /> },
+          { path: '/reminders', element: <RemindersPage /> },
           { path: '/account', element: <AccountPage /> },
-          {
-            path: '*',
-            element: <PlaceholderPage title="Page not found" description="" icon="leaf" />,
-          },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],

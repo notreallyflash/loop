@@ -19,7 +19,7 @@ export function SearchField({ label, className, ...rest }: SearchFieldProps) {
       <input
         type="search"
         aria-label={label}
-        className="h-[41px] w-full rounded-(--radius-field) bg-white ps-11 pe-4 text-sm font-medium text-charcoal ring-1 ring-transparent placeholder:text-muted focus:ring-forest focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+        className="h-[41px] w-full rounded-(--radius-field) bg-white ps-11 pe-4 text-sm font-medium text-charcoal ring-1 ring-transparent placeholder:text-muted [&::-webkit-search-cancel-button]:appearance-none"
         {...rest}
       />
     </div>

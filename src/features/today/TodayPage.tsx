@@ -1,11 +1,17 @@
 import { Link } from 'react-router'
 import { Icon } from '@/components/icons/Icon'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader, SectionHeader } from '@/components/ui/PageHeader'
-import { Spinner } from '@/components/ui/Spinner'
 import { useActiveItems, useHousehold } from '@/features/items/api'
-import { ItemRow } from '@/features/items/ItemRow'
+import { ItemRow, ItemRowSkeleton } from '@/features/items/ItemRow'
+import { groupReminders } from '@/features/reminders/group'
+import { ALL_CLEAR, attentionDetail, attentionSummary } from '@/lib/expiry'
 import { greeting } from '@/lib/format'
+
+const USE_FIRST_LIMIT = 4
+/** Eyebrow on the hero card. Not expiry wording, so it lives here rather than in expiry.ts. */
+const TODAY_CARD_LABEL = 'Your day'
 
 /**
  * UI-01 · Today: real data through Auth + RLS, built from shared components.
@@ -14,15 +20,27 @@ export function TodayPage() {
   const household = useHousehold()
   const items = useActiveItems()
 
-  if (items.isPending || household.isPending) return <Spinner />
-  if (items.isError) {
-    return <EmptyState title="Couldn’t load your items" body={items.error.message} />
+  if (items.isPending || household.isPending) return <TodaySkeleton />
+  if (!items.data) {
+    return (
+      <EmptyState
+        icon="package"
+        title="We couldn’t load your items"
+        body="Check your connection and try again."
+        action={
+          <Button variant="secondary" onClick={() => items.refetch()} loading={items.isFetching}>
+            Try again
+          </Button>
+        }
+      />
+    )
   }
 
-  const attention = items.data.filter(
-    (i) => i.urgency === 'today' || i.urgency === 'soon' || i.urgency === 'passed',
-  )
-  const useFirst = attention.slice(0, 4)
+  const total = items.data.length
+  // Same list as Reminders (date passed, use today, expiring soon; most urgent first), on
+  // today's local date even if the items were fetched before midnight.
+  const { attention } = groupReminders(items.data)
+  const useFirst = attention.slice(0, USE_FIRST_LIMIT)
   const name = household.data?.displayName
 
   return (
@@ -33,11 +51,14 @@ export function TodayPage() {
       />
 
       <Link
-        to="/inventory"
+        to={attention.length > 0 ? '/reminders' : '/inventory'}
         className="group flex min-h-36 flex-col gap-2 rounded-(--radius-hero) bg-forest p-5 text-ivory lg:min-h-40 lg:p-8"
       >
         <div className="flex items-start justify-between gap-4">
-          <p className="text-xs font-medium tracking-wide text-lime uppercase">Needs attention</p>
+          {/* The heading and the count already say "attention": this only labels the card. */}
+          <p className="text-xs font-medium tracking-wide text-lime uppercase">
+            {TODAY_CARD_LABEL}
+          </p>
           <Icon
             name="arrow-right"
             size={22}
@@ -45,15 +66,11 @@ export function TodayPage() {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <p className="font-display text-h2 font-bold">
-            {attention.length === 0
-              ? 'Nothing needs attention'
-              : `${attention.length} ${attention.length === 1 ? 'item needs' : 'items need'} your attention`}
-          </p>
+          <p className="font-display text-h2 font-bold">{attentionSummary(attention.length)}</p>
           <p className="text-sm text-sage">
-            {attention.length === 0
-              ? 'Everything is comfortably in date.'
-              : 'Use these before they expire'}
+            {total === 0
+              ? 'Add items to see what to use first.'
+              : attentionDetail(attention.length)}
           </p>
         </div>
       </Link>
@@ -62,13 +79,26 @@ export function TodayPage() {
         <SectionHeader
           title="Use first"
           action={
-            <Link to="/inventory" className="text-label font-bold text-forest hover:underline">
-              View inventory <span className="inline-block rtl-flip">→</span>
-            </Link>
+            attention.length > USE_FIRST_LIMIT ? (
+              <Link to="/reminders" className="text-label font-bold text-forest hover:underline">
+                All {attention.length} reminders <span className="inline-block rtl-flip">→</span>
+              </Link>
+            ) : (
+              <Link to="/inventory" className="text-label font-bold text-forest hover:underline">
+                View inventory <span className="inline-block rtl-flip">→</span>
+              </Link>
+            )
           }
         />
-        {useFirst.length === 0 ? (
-          <EmptyState title="All clear" body="No items are close to their labelled date." />
+        {total === 0 ? (
+          <EmptyState
+            icon="inventory"
+            title="Your inventory is empty"
+            body="Add the things in your fridge, freezer and pantry to see what needs using first."
+            action={<ButtonLink to="/add">Add an item</ButtonLink>}
+          />
+        ) : useFirst.length === 0 ? (
+          <EmptyState title={ALL_CLEAR.title} body={ALL_CLEAR.body} />
         ) : (
           <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {useFirst.map((item) => (
@@ -86,8 +116,33 @@ export function TodayPage() {
           <h2 className="text-body font-semibold text-forest">Before you shop</h2>
         </div>
         <p className="text-label text-forest">Check what you already have.</p>
-        <span className="text-label font-medium text-muted">Shopping list coming soon</span>
+        <Link
+          to="/shopping"
+          className="self-start text-label font-bold text-forest hover:underline"
+        >
+          View shopping list <span className="inline-block rtl-flip">→</span>
+        </Link>
       </section>
+    </div>
+  )
+}
+
+function TodaySkeleton() {
+  return (
+    <div className="flex flex-col gap-8" aria-busy>
+      <span className="sr-only" role="status">
+        Loading your items…
+      </span>
+      <div aria-hidden className="flex flex-col gap-2">
+        <span className="h-4 w-32 animate-pulse rounded bg-sage/70" />
+        <span className="h-7 w-64 max-w-full animate-pulse rounded bg-sage/70" />
+      </div>
+      <div aria-hidden className="min-h-36 animate-pulse rounded-(--radius-hero) bg-sage/70" />
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {Array.from({ length: 2 }, (_, i) => (
+          <ItemRowSkeleton key={i} />
+        ))}
+      </div>
     </div>
   )
 }

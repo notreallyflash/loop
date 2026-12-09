@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getUrgency, URGENCY_RANK, type Urgency } from '@/lib/expiry'
+import { useCallback } from 'react'
+import type { Urgency } from '@/lib/expiry'
 import { supabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 import { isUuid, type ItemPayload } from './item-schema'
+import { useLocalToday } from './useLocalToday'
+import { withUrgency, withUrgencyByRank } from './urgency'
 
 export type ItemRow = Database['public']['Tables']['items']['Row']
 export type Category = Pick<
@@ -44,39 +47,48 @@ export function useHousehold() {
   })
 }
 
-/** Active items, most urgent first, with urgency computed on the client's local date. */
+/*
+ * The cache holds the raw rows; urgency is derived when they are read (`select`) for the current
+ * local day from useLocalToday. A page left open past local midnight re-renders with the new
+ * day's urgency from the cached rows: no refetch, and the query keys are unchanged.
+ */
+
+/** Active items, most urgent first, with urgency on the client's current local date. */
 export function useActiveItems() {
+  const today = useLocalToday()
+  const select = useCallback((items: Item[]) => withUrgencyByRank(items, today), [today])
   return useQuery({
     queryKey: queryKeys.activeItems,
-    queryFn: async (): Promise<ItemWithUrgency[]> => {
+    queryFn: async (): Promise<Item[]> => {
       const { data, error } = await supabase
         .from('items')
         .select(ITEM_SELECT)
         .eq('status', 'active')
         .order('date', { ascending: true, nullsFirst: false })
       if (error) throw error
-      const today = new Date()
       return data
-        .map((item) => ({ ...item, urgency: getUrgency(item.date, today) }))
-        .sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency])
     },
+    select,
   })
 }
 
 /** One item in the household, in any status (active, used or discarded). Null if not found. */
 export function useItem(id: string | undefined) {
+  const today = useLocalToday()
+  const select = useCallback((item: Item | null) => item && withUrgency(item, today), [today])
   return useQuery({
     queryKey: queryKeys.item(id ?? ''),
     enabled: isUuid(id),
-    queryFn: async (): Promise<ItemWithUrgency | null> => {
+    queryFn: async (): Promise<Item | null> => {
       const { data, error } = await supabase
         .from('items')
         .select(ITEM_SELECT)
         .eq('id', id!)
         .maybeSingle()
       if (error) throw error
-      return data && { ...data, urgency: getUrgency(data.date) }
+      return data
     },
+    select,
   })
 }
 

@@ -1,8 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// E2E runs against the dev server + local Supabase (npm run db:start, seed:demo).
+// E2E runs against the dev server + local Supabase: npm run db:start, then seed the demo with
+// npm run seed:demo -- --apply (seed:demo alone is a dry run and writes nothing; for the
+// shopping list only: npm run seed:demo -- --shopping-only --apply).
 export default defineConfig({
   testDir: './tests/e2e',
+  // Gives the run its ID; every account the tests sign up carries it (tests/support/test-run.ts).
+  globalSetup: './tests/e2e/global-setup.ts',
   fullyParallel: false,
   // All tests share one local Supabase in Docker. In parallel it slows sharply
   // (REST 0.4s -> 5-6s, measured 2026-12-06), so run serially for stable results.

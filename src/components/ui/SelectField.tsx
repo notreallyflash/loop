@@ -38,7 +38,7 @@ export function SelectField({
           aria-describedby={error ? `${selectId}-error` : undefined}
           className={clsx(
             'h-[41px] w-full appearance-none rounded-(--radius-field) bg-white ps-4 pe-10 text-sm font-medium text-charcoal',
-            'ring-1 ring-transparent focus:ring-forest focus:outline-none disabled:opacity-60',
+            'ring-1 ring-transparent disabled:opacity-60',
             error && 'ring-danger-ink',
           )}
           {...rest}

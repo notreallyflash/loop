@@ -18,6 +18,11 @@ describe('backTarget', () => {
   it('returns to Today when opened from Today', () => {
     expect(backTarget({ from: '/' })).toEqual({ to: '/', label: 'Today' })
   })
+  it('returns to Reminders or Insights when opened from there', () => {
+    expect(backTarget({ from: '/reminders' })).toEqual({ to: '/reminders', label: 'Reminders' })
+    expect(backTarget({ from: '/insights' })).toEqual({ to: '/insights', label: 'Insights' })
+    expect(backTarget({ from: '/reminders/x' })).toEqual({ to: '/inventory', label: 'Inventory' })
+  })
   it('keeps Inventory filters', () => {
     expect(backTarget({ from: '/inventory?storage=fridge' })).toEqual({
       to: '/inventory?storage=fridge',
