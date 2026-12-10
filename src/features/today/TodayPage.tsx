@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Icon } from '@/components/icons/Icon'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { RefreshNotice } from '@/components/ui/RefreshNotice'
 import { PageHeader, SectionHeader } from '@/components/ui/PageHeader'
 import { useActiveItems, useHousehold } from '@/features/items/api'
 import { ItemRow, ItemRowSkeleton } from '@/features/items/ItemRow'
@@ -9,7 +10,7 @@ import { groupReminders } from '@/features/reminders/group'
 import { ALL_CLEAR, attentionDetail, attentionSummary } from '@/lib/expiry'
 import { greeting } from '@/lib/format'
 
-const USE_FIRST_LIMIT = 4
+const CHECK_FIRST_LIMIT = 4
 /** Eyebrow on the hero card. Not expiry wording, so it lives here rather than in expiry.ts. */
 const TODAY_CARD_LABEL = 'Your day'
 
@@ -40,7 +41,7 @@ export function TodayPage() {
   // Same list as Reminders (date passed, use today, expiring soon; most urgent first), on
   // today's local date even if the items were fetched before midnight.
   const { attention } = groupReminders(items.data)
-  const useFirst = attention.slice(0, USE_FIRST_LIMIT)
+  const checkFirst = attention.slice(0, CHECK_FIRST_LIMIT)
   const name = household.data?.displayName
 
   return (
@@ -49,6 +50,12 @@ export function TodayPage() {
         eyebrow={`${greeting()}${name ? `, ${name}` : ','}`}
         title="What needs your attention?"
       />
+
+      {items.isError && (
+        <RefreshNotice onRetry={() => items.refetch()} retrying={items.isFetching}>
+          We couldn’t refresh your items. They may be out of date.
+        </RefreshNotice>
+      )}
 
       <Link
         to={attention.length > 0 ? '/reminders' : '/inventory'}
@@ -69,7 +76,7 @@ export function TodayPage() {
           <p className="font-display text-h2 font-bold">{attentionSummary(attention.length)}</p>
           <p className="text-sm text-sage">
             {total === 0
-              ? 'Add items to see what to use first.'
+              ? 'Add items to see what to check first.'
               : attentionDetail(attention.length)}
           </p>
         </div>
@@ -77,9 +84,9 @@ export function TodayPage() {
 
       <section className="flex flex-col gap-4">
         <SectionHeader
-          title="Use first"
+          title="Check first"
           action={
-            attention.length > USE_FIRST_LIMIT ? (
+            attention.length > CHECK_FIRST_LIMIT ? (
               <Link to="/reminders" className="text-label font-bold text-forest hover:underline">
                 All {attention.length} reminders <span className="inline-block rtl-flip">→</span>
               </Link>
@@ -97,11 +104,11 @@ export function TodayPage() {
             body="Add the things in your fridge, freezer and pantry to see what needs using first."
             action={<ButtonLink to="/add">Add an item</ButtonLink>}
           />
-        ) : useFirst.length === 0 ? (
+        ) : checkFirst.length === 0 ? (
           <EmptyState title={ALL_CLEAR.title} body={ALL_CLEAR.body} />
         ) : (
           <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {useFirst.map((item) => (
+            {checkFirst.map((item) => (
               <li key={item.id}>
                 <ItemRow item={item} variant="compact" />
               </li>

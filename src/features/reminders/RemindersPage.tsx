@@ -10,6 +10,7 @@ import {
   attentionDetail,
   attentionSummary,
   NO_ITEMS_TO_REMIND,
+  REMINDER_GUIDANCE,
   REMINDERS_DESCRIPTION,
   undatedNote,
   URGENCY_LABEL,
@@ -127,20 +128,23 @@ function Group({ group }: { group: ReminderGroup }) {
   const headingId = `reminders-${group.urgency}`
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2
-        id={headingId}
-        className="flex items-center gap-3 font-display text-h2 font-bold text-charcoal"
-      >
-        {URGENCY_LABEL[group.urgency]}
-        <span className="text-sm font-semibold text-muted tabular-nums">
-          <span className="sr-only">: </span>
-          {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
-        </span>
-      </h2>
+      <div className="flex flex-col gap-0.5">
+        <h2
+          id={headingId}
+          className="flex items-center gap-3 font-display text-h2 font-bold text-charcoal"
+        >
+          {URGENCY_LABEL[group.urgency]}
+          <span className="text-sm font-semibold text-muted tabular-nums">
+            <span className="sr-only">: </span>
+            {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
+          </span>
+        </h2>
+        <p className="text-sm text-muted">{REMINDER_GUIDANCE[group.urgency]}</p>
+      </div>
       <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {group.items.map((item) => (
           <li key={item.id}>
-            <ItemRow item={item} />
+            <ItemRow item={item} emphasizeDate />
           </li>
         ))}
       </ul>

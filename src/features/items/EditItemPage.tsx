@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { RefreshNotice } from '@/components/ui/RefreshNotice'
 import { Spinner } from '@/components/ui/Spinner'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { useItem, useUpdateItem, type ItemStatus } from './api'
@@ -22,7 +23,8 @@ export function EditItemPage() {
   const [error, setError] = useState<string>()
 
   if (!isUuid(id) || item.data === null) return <ItemNotFound />
-  if (item.isError) {
+  if (item.isPending) return <Spinner />
+  if (item.data === undefined) {
     return (
       <EmptyState
         title="We couldn’t load this item"
@@ -31,7 +33,6 @@ export function EditItemPage() {
       />
     )
   }
-  if (item.isPending) return <Spinner />
   if (item.data.status !== 'active') {
     return <ItemNotEditable id={id} status={item.data.status} from={from} />
   }
@@ -40,6 +41,11 @@ export function EditItemPage() {
     <div className="flex flex-col gap-6">
       <BackLink />
       <PageHeader title="Edit item" description={item.data.name} />
+      {item.isError && (
+        <RefreshNotice onRetry={() => item.refetch()} retrying={item.isFetching}>
+          We couldn’t refresh this item. What you’ve typed is still here.
+        </RefreshNotice>
+      )}
       <ItemForm
         defaultValues={toFormValues(item.data)}
         submitLabel="Save changes"

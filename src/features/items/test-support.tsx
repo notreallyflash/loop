@@ -43,8 +43,8 @@ export function itemRow(
   }
 }
 
-/** Rows the mocked client returns, and every query chain it was asked to run. */
-export const db = { rows: [] as Item[], calls: [] as string[][] }
+/** Rows the mocked client returns (or `fail`s to), and every query chain it was asked to run. */
+export const db = { rows: [] as Item[], calls: [] as string[][], fail: false }
 
 /** A stand-in for `supabase` that records each awaited query chain and answers from `db.rows`. */
 export function supabaseMock() {
@@ -56,6 +56,7 @@ export function supabaseMock() {
           if (method === 'then')
             return (resolve: (value: unknown) => void) => {
               db.calls.push(log)
+              if (db.fail) return resolve({ data: null, error: { message: 'boom' } })
               const idFilter = log.find((c) => c.startsWith('eq("id"'))
               if (log.some((c) => c.startsWith('maybeSingle'))) {
                 const id = idFilter && JSON.parse(`[${idFilter.slice(3, -1)}]`)[1]
@@ -75,7 +76,7 @@ export function supabaseMock() {
 /** Renders `element` at `path` (matched by `route`) with a fresh QueryClient. */
 export function renderAt(element: ReactNode, path: string, route = '*') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -84,4 +85,5 @@ export function renderAt(element: ReactNode, path: string, route = '*') {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return { ...view, client }
 }

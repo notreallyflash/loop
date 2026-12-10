@@ -90,6 +90,23 @@ describe('TodayPage', () => {
     expect(document.body.textContent!.match(/attention/gi)).toHaveLength(2)
   })
 
+  it('heads the list "Check first", which is right even for a date that has passed', () => {
+    hooks.items = loaded([item('Hummus', '2026-12-07')])
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'Check first' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Hummus/ })).toHaveTextContent('Date passed')
+    expect(document.body).not.toHaveTextContent(/use first/i)
+  })
+
+  it('keeps loaded items when a background refresh fails', () => {
+    hooks.items = loaded([item('Spinach', '2026-12-09')], { isError: true })
+    renderPage()
+    expect(screen.getByRole('alert')).toHaveTextContent('couldn’t refresh your items')
+    expect(rowIds()).toEqual(['id-Spinach'])
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(hooks.items.refetch).toHaveBeenCalledOnce()
+  })
+
   it('uses singular wording for one item', () => {
     hooks.items = loaded([item('Spinach', '2026-12-10')])
     renderPage()

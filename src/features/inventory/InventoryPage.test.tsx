@@ -1,5 +1,6 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { queryKeys } from '@/features/items/api'
 import { db, itemRow, localTime, renderAt } from '@/features/items/test-support'
 import { InventoryPage } from './InventoryPage'
 
@@ -23,6 +24,44 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
 afterEach(() => vi.useRealTimers())
+
+describe('InventoryPage: loading errors', () => {
+  beforeEach(() => {
+    vi.useRealTimers()
+    db.fail = false
+    db.rows = [itemRow('Milk', 'use_by', '2026-12-10')]
+  })
+  afterEach(() => {
+    db.fail = false
+  })
+
+  it('keeps the loaded list and the search when a background refresh fails', async () => {
+    const { client } = renderAt(<InventoryPage />, '/inventory?q=milk')
+    await screen.findByRole('link', { name: /Milk/ })
+
+    db.fail = true
+    await act(() => client.refetchQueries({ queryKey: queryKeys.items }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('couldn’t refresh your inventory')
+    expect(card('Milk')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveValue('milk')
+
+    db.fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(card('Milk')).toBeInTheDocument()
+  })
+
+  it('shows the full error only when nothing loaded, without claiming "0 items"', async () => {
+    db.fail = true
+    renderAt(<InventoryPage />, '/inventory')
+    await screen.findByText('We couldn’t load your inventory')
+    expect(screen.queryByText(/0 items/)).not.toBeInTheDocument()
+
+    db.fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('link', { name: /Milk/ })).toBeInTheDocument()
+  })
+})
 
 describe('InventoryPage: urgency stays on the current local day', () => {
   it('moves badges and date text across local midnight without refetching', async () => {

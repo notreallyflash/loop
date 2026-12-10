@@ -20,23 +20,6 @@ export function AddItemPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Add an item" description="Add something to your household inventory." />
 
-      {/* Barcode scanning is deferred (product decision 7); the card is shown, not active. */}
-      <div
-        aria-disabled
-        className="flex items-center gap-4 rounded-(--radius-panel) bg-sage px-6 py-5 lg:max-w-xl"
-      >
-        <Icon name="barcode" size={29} className="shrink-0 text-forest" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="text-body font-bold text-charcoal">Scan a product</p>
-          <p className="text-xs font-bold text-charcoal">Capture product details with a barcode</p>
-        </div>
-        <span className="rounded-full bg-white/70 px-3 py-1 text-2xs font-semibold whitespace-nowrap text-muted">
-          Coming soon
-        </span>
-      </div>
-
-      <p className="-mt-3 text-xs font-medium text-charcoal">Or add manually</p>
-
       <ItemForm
         defaultValues={EMPTY_ITEM_FORM}
         submitLabel="Save to inventory"
@@ -55,6 +38,21 @@ export function AddItemPage() {
           }
         }}
       />
+
+      {/* Barcode scanning is deferred (product decision 7); the card is shown, not active. */}
+      <div
+        aria-disabled
+        className="flex items-center gap-4 rounded-(--radius-panel) bg-sage px-6 py-5 lg:max-w-xl"
+      >
+        <Icon name="barcode" size={29} className="shrink-0 text-forest" />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="text-body font-bold text-charcoal">Scan a product</p>
+          <p className="text-xs font-bold text-charcoal">Capture product details with a barcode</p>
+        </div>
+        <span className="rounded-full bg-white/70 px-3 py-1 text-2xs font-semibold whitespace-nowrap text-muted">
+          Coming soon
+        </span>
+      </div>
     </div>
   )
 }

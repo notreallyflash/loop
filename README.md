@@ -12,7 +12,7 @@ npm run db:start              # isolated Supabase stack (project id "loop", port
 npx supabase status -o env    # copy API_URL / PUBLISHABLE_KEY / SECRET_KEY into .env.local
 npm run seed:demo             # dry run: checks the target and prints the plan
 npm run seed:demo -- --apply  # creates demo@loop.test with a realistic household
-npm run dev                   # http://127.0.0.1:5175
+npm run dev                   # http://localhost:5175
 ```
 
 On Windows, run `scripts/firewall-block-lan.ps1` once from an elevated PowerShell: the
@@ -33,6 +33,7 @@ project only (`http://127.0.0.1:55321`) and refuses anything else.
 
 ```bash
 npm test            # unit (Vitest)
+npm run test:guard  # offline safety guards (no database or credentials)
 npm run test:rls    # row-level security against local Supabase
 npm run test:e2e    # Playwright, mobile 393px + desktop 1280px
 ```
