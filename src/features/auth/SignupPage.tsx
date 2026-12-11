@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { supabase } from '@/lib/supabase'
+import { authErrorMessage } from './errors'
 
 const schema = z.object({
   displayName: z.string().trim().min(1, 'Tell us what to call you').max(80),
@@ -27,21 +28,25 @@ export function SignupPage() {
 
   const onSubmit = handleSubmit(async ({ displayName, email, password }) => {
     setFormError(null)
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { display_name: displayName } },
-    })
-    if (error) {
-      setFormError(error.message)
-      return
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: displayName } },
+      })
+      if (error) {
+        setFormError(authErrorMessage(error))
+        return
+      }
+      // Hosted projects may require email confirmation; local dev does not.
+      if (!data.session) {
+        setCheckEmail(true)
+        return
+      }
+      navigate('/', { replace: true })
+    } catch (thrown) {
+      setFormError(authErrorMessage(thrown))
     }
-    // Hosted projects may require email confirmation; local dev does not.
-    if (!data.session) {
-      setCheckEmail(true)
-      return
-    }
-    navigate('/', { replace: true })
   })
 
   if (checkEmail) {
