@@ -11,6 +11,26 @@ export default defineConfig({
   },
   server: { port: 5175, strictPort: true },
   preview: { port: 5175, strictPort: true },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change far less often than app code, so they get their own long-cached
+        // chunks: an app release no longer re-downloads ~550 KiB of unchanged vendor code.
+        // This also keeps every chunk under Vite's 500 kB advisory limit without raising it.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+              priority: 3,
+            },
+            { name: 'supabase', test: /node_modules[\\/](@supabase|iceberg-js)[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

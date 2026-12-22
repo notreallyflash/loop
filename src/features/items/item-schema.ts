@@ -14,6 +14,8 @@ export type StorageLocation = Database['public']['Enums']['storage_location']
 
 export const NAME_MAX = 120
 export const QUANTITY_MAX = 99_999
+/** Largest value the `purchase_price numeric(10, 3)` column holds (7 whole digits, 3 decimals). */
+export const PRICE_MAX = 9_999_999.999
 
 /** Units offered in the form, stored singular ("piece"); display pluralises. */
 export const UNITS = [
@@ -49,6 +51,8 @@ export const DATE_CHOICES: { value: DateChoice; label: string }[] = [
 ]
 
 const QUANTITY_PATTERN = /^\d+(\.\d{1,2})?$/
+/** KWD amount: whole dinars, optionally up to 3 decimal places (fils). */
+const PRICE_PATTERN = /^\d+(\.\d{1,3})?$/
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 /** Real calendar date between 2000 and 2100 (rejects 2026-02-30 and typos like 0202). */
@@ -85,6 +89,11 @@ export const itemFormSchema = z
     }),
     // Absent while the date input is hidden for "No date".
     date: z.string().catch(''),
+    // Optional. Empty means "no price recorded" and is stored as null.
+    purchasePrice: z.string().superRefine((raw, ctx) => {
+      const message = priceProblem(raw.trim())
+      if (message) ctx.addIssue({ code: 'custom', message })
+    }),
   })
   // `when`: run these even while other fields are invalid, so every problem
   // shows on the first submit (Zod skips object checks after field errors by default).
@@ -112,6 +121,19 @@ function quantityProblem(v: string): string | undefined {
   return undefined
 }
 
+/**
+ * First problem with an optional purchase price, or undefined (empty is fine).
+ * Mirrors the column: `numeric(10, 3) check (purchase_price >= 0)`.
+ */
+function priceProblem(v: string): string | undefined {
+  if (!v) return undefined
+  if (v.startsWith('-')) return 'Price can’t be negative'
+  if (/^\d+\.\d{4,}$/.test(v)) return 'Use up to 3 decimal places, e.g. 2.500'
+  if (!PRICE_PATTERN.test(v)) return 'Use an amount in KWD, e.g. 2.500'
+  if (Number(v) > PRICE_MAX) return 'That price is too large'
+  return undefined
+}
+
 /** A labelled-date type is chosen (not "No date", not unset), so a date is required. */
 function needsDate(v: { dateType?: unknown }): boolean {
   return v.dateType === 'use_by' || v.dateType === 'best_before' || v.dateType === 'expiry'
@@ -126,6 +148,8 @@ export type ItemFormValues = {
   storage: StorageLocation
   dateType: DateChoice | ''
   date: string
+  /** KWD as typed; '' when no price is recorded. */
+  purchasePrice: string
 }
 
 export const EMPTY_ITEM_FORM: ItemFormValues = {
@@ -136,14 +160,19 @@ export const EMPTY_ITEM_FORM: ItemFormValues = {
   storage: 'fridge',
   dateType: '',
   date: '',
+  purchasePrice: '',
 }
 
 export type ItemPayload = Pick<
   ItemsTable['Insert'],
-  'name' | 'category_id' | 'quantity' | 'unit' | 'storage' | 'date_type' | 'date'
+  'name' | 'category_id' | 'quantity' | 'unit' | 'storage' | 'date_type' | 'date' | 'purchase_price'
 >
 
-/** Validated form values -> columns. "No date" stores both date fields as null. */
+/**
+ * Validated form values -> columns. "No date" stores both date fields as null;
+ * an empty price stores null ("no price recorded"). The price is always sent, so an
+ * edit keeps the prefilled price rather than relying on the column being left alone.
+ */
 export function toItemPayload(values: z.output<typeof itemFormSchema>): ItemPayload {
   const hasDate = values.dateType !== 'none'
   return {
@@ -154,6 +183,7 @@ export function toItemPayload(values: z.output<typeof itemFormSchema>): ItemPayl
     storage: values.storage,
     date_type: hasDate ? (values.dateType as DateType) : null,
     date: hasDate ? values.date : null,
+    purchase_price: values.purchasePrice.trim() ? Number(values.purchasePrice.trim()) : null,
   }
 }
 
@@ -161,7 +191,14 @@ export function toItemPayload(values: z.output<typeof itemFormSchema>): ItemPayl
 export function toFormValues(
   item: Pick<
     ItemsTable['Row'],
-    'name' | 'category_id' | 'quantity' | 'unit' | 'storage' | 'date_type' | 'date'
+    | 'name'
+    | 'category_id'
+    | 'quantity'
+    | 'unit'
+    | 'storage'
+    | 'date_type'
+    | 'date'
+    | 'purchase_price'
   >,
 ): ItemFormValues {
   return {
@@ -172,6 +209,10 @@ export function toFormValues(
     storage: item.storage,
     dateType: item.date_type ?? 'none',
     date: item.date ?? '',
+    // Shown as KWD with 3 decimals (2.5 -> "2.500"), like the details screen. numeric(10, 3)
+    // may arrive as a string ("0.450"), so convert before formatting (as Insights does).
+    // Null stays empty: an unrecorded price never becomes "0.000".
+    purchasePrice: item.purchase_price === null ? '' : Number(item.purchase_price).toFixed(3),
   }
 }
 

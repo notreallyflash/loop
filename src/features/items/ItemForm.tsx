@@ -34,7 +34,8 @@ type ItemFormProps = {
 
 /**
  * Add / edit form — UI-03 layout: "Item information" (name, category,
- * quantity) then "Storage & dates". Two columns of sections on desktop.
+ * quantity) then "Storage & dates", ending with the optional purchase price
+ * (UI-03 v2, after Date as in WF-03). Two columns of sections on desktop.
  */
 export function ItemForm({
   defaultValues,
@@ -170,6 +171,15 @@ export function ItemForm({
               {...register('date')}
             />
           )}
+          <TextField
+            label="Purchase price (KWD, optional)"
+            placeholder="e.g. 2.500"
+            hint="Total paid for this item"
+            inputMode="decimal"
+            autoComplete="off"
+            error={errors.purchasePrice?.message}
+            {...register('purchasePrice')}
+          />
         </section>
       </div>
 

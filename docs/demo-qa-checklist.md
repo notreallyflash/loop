@@ -124,9 +124,9 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
       discarded item, load error with retry.
 - [ ] **[data]** "Last 30 days" figures depend on days since seeding; check they look right on
       demo day.
-- [ ] **[browser]** A mixed case (some discarded items priced, some not) cannot be produced in the
-      app (the add form has no price field); only unit tests cover "Items without a price aren’t
-      included".
+- [ ] **[browser]** A mixed case (some discarded items priced, some not): add two items, one with a
+      purchase price and one without, discard both, and check "Price recorded for 1 of 2" and
+      "Items without a price aren’t included".
 - [ ] **[visual]** Forest counts card, KWD shown with 3 decimals, no estimated savings anywhere.
 
 ## 9. Not found (404)
