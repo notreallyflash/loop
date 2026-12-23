@@ -180,3 +180,87 @@ describe('EditItemPage: purchase price', () => {
     expect(updateCall()).toBeUndefined()
   })
 })
+
+/*
+ * Categories load after the form is on screen (their query starts when the form mounts), so the
+ * Category select first renders with no options. The stored category is not the first option
+ * here, so a select that falls back to its first option when the options arrive is caught.
+ */
+describe('Category select while categories load', () => {
+  const updateCall = () => db.calls.find((c) => c.some((step) => step.startsWith('update(')))
+  const updatePayload = () =>
+    JSON.parse(
+      updateCall()!
+        .find((s) => s.startsWith('update('))!
+        .slice(7, -1),
+    )
+  const category = () => screen.getByLabelText(/^Category/) as HTMLSelectElement
+  const shownCategory = () => category().selectedOptions[0]?.textContent
+
+  function openEditForm(categoryId?: string) {
+    const vegetables = itemRow('Vegetables', null, null)
+    const dairy = itemRow('Dairy', null, null)
+    const item = {
+      ...itemRow('Test Milk', 'expiry', '2026-12-28'),
+      category_id: categoryId ?? dairy.id,
+    }
+    db.rows = [vegetables, dairy, item]
+    renderAt(<EditItemPage />, `/items/${item.id}/edit`, '/items/:id/edit')
+    return { vegetables, dairy, item }
+  }
+
+  it('shows the item’s own category once the categories arrive, not the first option', async () => {
+    const { dairy } = openEditForm()
+
+    // The form is up before the categories: there is nothing to choose from yet.
+    const select = (await screen.findByLabelText(/^Category/)) as HTMLSelectElement
+    expect(select).toBeDisabled()
+    expect(screen.queryByRole('option', { name: 'Dairy' })).not.toBeInTheDocument()
+
+    await waitFor(() => expect(category()).toBeEnabled())
+    expect(shownCategory()).toBe('Dairy')
+    expect(category()).toHaveValue(dairy.id)
+  })
+
+  it('saves the stored category when the select is left alone', async () => {
+    const user = userEvent.setup()
+    const { dairy } = openEditForm()
+    await waitFor(() => expect(screen.getByLabelText(/^Category/)).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(updateCall()).toBeDefined())
+    expect(updatePayload()).toMatchObject({ category_id: dairy.id })
+  })
+
+  it('saves the first category when the user picks it', async () => {
+    const user = userEvent.setup()
+    const { vegetables } = openEditForm()
+    await waitFor(() => expect(screen.getByLabelText(/^Category/)).toBeEnabled())
+    await user.selectOptions(category(), 'Vegetables')
+    expect(shownCategory()).toBe('Vegetables')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(updateCall()).toBeDefined())
+    expect(updatePayload()).toMatchObject({ category_id: vegetables.id })
+  })
+
+  it('shows "Choose…" for a category that is not in the list, never the first option', async () => {
+    openEditForm('00000000-0000-4000-8000-999999999999')
+    await waitFor(() => expect(screen.getByLabelText(/^Category/)).toBeEnabled())
+    expect(shownCategory()).toBe('Choose…')
+    expect(category()).toHaveValue('')
+  })
+
+  it('keeps a new item on "Choose…" after the categories arrive, and requires a choice', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = renderAddForm()
+    await waitFor(() => expect(screen.getByLabelText(/^Category/)).toBeEnabled())
+    expect(shownCategory()).toBe('Choose…')
+
+    await user.type(screen.getByLabelText(/^Item name/), 'Labneh')
+    await user.click(screen.getByRole('radio', { name: 'No date' }))
+    await user.click(screen.getByRole('button', { name: 'Save to inventory' }))
+    expect(await screen.findByText('Choose a category')).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+})
