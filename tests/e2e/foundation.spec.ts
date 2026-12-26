@@ -42,7 +42,7 @@ test('demo account signs in and sees its household', async ({ page }, testInfo) 
   await expect(main.getByText(new RegExp(`, ${DEMO_ACCOUNT.displayName}$`))).toBeVisible()
   await expect(page.getByText(/\d+ items need your attention/)).toBeVisible()
 
-  // "Use first" lists the most urgent items, earliest labelled date first. Demo dates are offsets
+  // "Check first" lists the most urgent items, earliest labelled date first. Demo dates are offsets
   // from the seed day, so their order never changes, but each badge depends on how long ago the
   // seed ran: only what holds on every day after seeding is checked.
   const useFirst = main.getByRole('listitem')

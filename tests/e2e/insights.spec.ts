@@ -88,8 +88,13 @@ test('demo insights: the recent period never exceeds all history', async ({ page
     return
   }
 
-  const sentence = (await counts(page).textContent()) ?? ''
-  const match = /(\d+) of (\d+) items? used/.exec(sentence)
+  // Read the sentence's own element: the region's text runs the figures together ("Discarded 1"
+  // then "10 of 11 items used" reads "Discarded110 of 11 …"), so a regex over it misreads them.
+  const sentence =
+    (await counts(page)
+      .getByText(/^\d+ of \d+ items? used/)
+      .textContent()) ?? ''
+  const match = /^(\d+) of (\d+) items? used/.exec(sentence)
   expect(match, `counts sentence in: ${sentence}`).not.toBeNull()
   const [used, closed] = [Number(match![1]), Number(match![2])]
   expect(closed).toBeGreaterThan(0)
