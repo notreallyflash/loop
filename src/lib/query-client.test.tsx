@@ -82,6 +82,24 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('client settings (reviewed 2026-12-26, see docs/product-decisions.md)', () => {
+  it('sends reads and saves whatever the browser reports, and never queues a save', () => {
+    const { queries, mutations } = createQueryClient().getDefaultOptions()
+    expect(queries?.networkMode).toBe('always')
+    expect(mutations?.networkMode).toBe('always')
+    // A save that fails is reported at once and never retried behind the person's back.
+    expect(mutations?.retry ?? 0).toBe(0)
+  })
+
+  it('retries a failed read once, and refreshes when the connection returns', () => {
+    const { queries } = createQueryClient().getDefaultOptions()
+    expect(queries?.retry).toBe(1)
+    // networkMode 'always' turns this off by default; it is what lets an error screen recover.
+    expect(queries?.refetchOnReconnect).toBe(true)
+    expect(queries?.refetchOnWindowFocus).toBe(true)
+  })
+})
+
 describe('while the browser reports itself offline', () => {
   it('still loads a page', async () => {
     goOffline()
