@@ -14,6 +14,19 @@
 | 10  | Categories         | 13 predefined (system rows, `household_id is null`); custom per household later.                                                                          |
 | 11  | Arabic/RTL         | Translation deferred; layout uses logical properties and mirrored icons.                                                                                  |
 
+## Today screen (approved 2026-12-11)
+
+- **"Check first" limits passed dates (Today only).** Of its four rows, items whose date has
+  passed take at most two, so a backlog can't hide what is due today or soon. They take more only
+  when the other items can't fill the list. The urgency order (decision 3) is unchanged. Rule:
+  `src/features/today/check-first.ts`.
+- **Reminders stays complete.** It is where every item needing attention can be found, so the limit
+  is not in the shared `groupReminders()`. Today therefore shows some of Reminders' items, in the
+  same order; its hero gives the full totals and links there.
+- **The hero departs from Figma UI-01.** The count uses the 40px Display size, a breakdown by urgency
+  replaces the sentence, and a labelled action ("Review all") replaces the bare arrow. Figma itself
+  is unchanged. Labels come from `URGENCY_LABEL`, with no new claims about safety or savings.
+
 ## Brand additions (approved 2026-12-06)
 
 - **Date passed** uses the semantic status token `rose` (`#F0D1CF`) with `rose-ink`

@@ -70,7 +70,9 @@ describe('TodayPage', () => {
     expect(screen.getByRole('heading', { name: 'What needs your attention?' })).toBeInTheDocument()
     const hero = screen.getByRole('link', { name: /2 items need your attention/ })
     expect(hero).toHaveAttribute('href', '/reminders')
-    expect(hero).toHaveTextContent('Their labelled dates have passed or are coming up.')
+    expect(hero).toHaveTextContent('Date passed 1, Use today 1')
+    expect(hero).toHaveTextContent(/Review all$/)
+    expect(hero).not.toHaveTextContent('Expiring soon') // none, so not listed
     expect(hero).not.toHaveTextContent(/expire|use by|best before/i)
     expect(screen.getByRole('link', { name: /^Spinach/ })).toHaveAttribute(
       'href',
@@ -111,7 +113,36 @@ describe('TodayPage', () => {
     hooks.items = loaded([item('Spinach', '2026-12-10')])
     renderPage()
     const hero = screen.getByRole('link', { name: /1 item needs your attention/ })
-    expect(hero).toHaveTextContent('Its labelled date has passed or is coming up.')
+    expect(hero).toHaveTextContent('Expiring soon 1')
+    expect(hero).toHaveTextContent(/Review$/)
+    expect(hero).toHaveAttribute('href', '/reminders')
+  })
+
+  it('shows the count large, and a breakdown that adds up to it', () => {
+    hooks.items = loaded([
+      ...['A', 'B', 'C', 'D'].map((n) => item(n, '2026-12-07')),
+      ...['E', 'F'].map((n) => item(n, '2026-12-09')),
+      ...['G', 'H', 'I', 'J'].map((n) => item(n, '2026-12-11')),
+      item('Oats', null),
+      item('Rice', '2027-06-01'),
+    ])
+    renderPage()
+    const hero = screen.getByRole('link', { name: /10 items need your attention/ })
+    expect(within(hero).getByText('10')).toHaveClass('text-display')
+    expect(hero).toHaveTextContent('Date passed 4, Use today 2, Expiring soon 4')
+    // List items are rows of food: the breakdown must not add any.
+    expect(within(hero).queryAllByRole('listitem')).toEqual([])
+  })
+
+  it('does not let a backlog of passed dates hide what is due today', () => {
+    hooks.items = loaded([
+      ...['P1', 'P2', 'P3', 'P4'].map((n) => item(n, '2026-12-07')),
+      item('T1', '2026-12-09'),
+      item('S1', '2026-12-10'),
+    ])
+    renderPage()
+    expect(rowIds()).toEqual(['id-P1', 'id-P2', 'id-T1', 'id-S1'])
+    expect(screen.getByRole('link', { name: /All 6 reminders/ })).toBeInTheDocument()
   })
 
   it.each([
@@ -125,7 +156,7 @@ describe('TodayPage', () => {
     hooks.items = loaded([item('Milk', date)])
     renderPage()
     if (needed) {
-      expect(screen.getByText('1 item needs your attention')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /1 item needs your attention/ })).toBeInTheDocument()
       expect(rowIds()).toEqual(['id-Milk'])
     } else {
       expect(screen.getByText('Nothing needs attention')).toBeInTheDocument()
@@ -142,7 +173,7 @@ describe('TodayPage', () => {
       item('Labneh', '2026-12-12', lastNight),
     ])
     renderPage()
-    expect(screen.getByText('1 item needs your attention')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /1 item needs your attention/ })).toBeInTheDocument()
     expect(rowIds()).toEqual(['id-Labneh'])
     expect(screen.getByRole('link', { name: /^Labneh/ })).toHaveTextContent('Expiring soon')
   })
@@ -165,12 +196,26 @@ describe('TodayPage', () => {
       screen.getByText('No labelled dates have passed or fall within the next 3 days.'),
     ).toBeInTheDocument()
     expect(screen.getByText('All clear')).toBeInTheDocument()
+    const hero = screen.getByRole('link', { name: /Nothing needs attention.*View inventory$/ })
+    expect(hero).toHaveAttribute('href', '/inventory')
+    expect(within(hero).queryByText('0')).not.toBeInTheDocument()
+  })
+
+  it('says the same when no item has a date', () => {
+    hooks.items = loaded([item('Oats', null)])
+    renderPage()
+    expect(
+      screen.getByRole('link', { name: /Nothing needs attention.*View inventory$/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('All clear')).toBeInTheDocument()
   })
 
   it('invites adding items when the inventory is empty', () => {
     renderPage()
     expect(screen.getByText('Nothing needs attention')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Add an item' })).toHaveAttribute('href', '/add')
+    // The hero leads nowhere useful yet, so it isn't a link.
+    expect(screen.getByText('Nothing needs attention').closest('a')).toBeNull()
   })
 
   it('shows a loading state', () => {
@@ -219,7 +264,22 @@ describe('Today and Reminders agree', () => {
     expect(groups).toEqual(['Date passed: 2 items', 'Use today: 1 item', 'Expiring soon: 2 items'])
     expect(reminderCount).toBe('5 items need your attention')
     expect(todayCount).toHaveTextContent(reminderCount!)
-    // Today lists the first four of the same list, in the same order.
+    // With only two dates passed, Today lists the first four of the same list, in the same order.
     expect(todayIds).toEqual(reminderIds.slice(0, 4))
+  })
+
+  it('Reminders still lists every passed item when Today shows only two', () => {
+    hooks.items = loaded([
+      ...['P1', 'P2', 'P3', 'P4'].map((n) => item(n, '2026-12-07')),
+      ...['S1', 'S2'].map((n) => item(n, '2026-12-11')),
+    ])
+
+    renderPage(<RemindersPage />)
+    const reminderIds = rowIds()
+    cleanup()
+
+    renderPage()
+    expect(reminderIds).toEqual(['id-P1', 'id-P2', 'id-P3', 'id-P4', 'id-S1', 'id-S2'])
+    expect(rowIds()).toEqual(['id-P1', 'id-P2', 'id-S1', 'id-S2'])
   })
 })

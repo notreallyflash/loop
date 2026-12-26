@@ -76,8 +76,16 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
       not checked), attention count, "Check first" order (called "Use first" on
       9 Dec; Hummus first with "Date passed", then Spinach with a pill that agrees with its date
       wording on any day), Primary nav; empty state for a new user: same file.
+- [ ] **[auto]** Unit, added 11 Dec and **not yet covered by an E2E run**: passed dates take at most
+      two "Check first" rows unless there is nothing else to show, while Reminders lists them all
+      (`src/features/today/check-first.test.ts`, `TodayPage.test.tsx`); the hero's count, breakdown
+      and action ("Review all", "Review" or "View inventory"; no link when the inventory is empty)
+      (`TodayPage.test.tsx`).
 - [ ] **[data]** The attention count and the "Check first" list tell the intended story on demo day.
 - [ ] **[visual]** Greeting, hero card, status pills (filled, readable), no sideways scroll.
+- [ ] **[visual]** Hero: the 40px count isn't clipped (look at the "1" in "10"); at 393 × 852 all four
+      rows still clear the bottom bar; at 1280 × 800 the action sits at the card's bottom end; the
+      keyboard focus ring shows around the card.
 
 ## 4. Inventory: search, filters, sort
 
