@@ -119,7 +119,15 @@ export function describeDate(
 /** Count headline: "Nothing needs attention", "1 item needs your attention", "3 items need …". */
 export function attentionSummary(count: number): string {
   if (count <= 0) return 'Nothing needs attention'
-  return `${count} ${count === 1 ? 'item needs' : 'items need'} your attention`
+  return `${count} ${attentionAfterCount(count)}`
+}
+
+/**
+ * The headline's words after the number ("item needs your attention"), for a layout that sets the
+ * number on its own (Today's hero). Only for a count of 1 or more.
+ */
+export function attentionAfterCount(count: number): string {
+  return `${count === 1 ? 'item needs' : 'items need'} your attention`
 }
 
 /** One line under the headline, explaining what "attention" means for this count. */

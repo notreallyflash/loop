@@ -8,7 +8,13 @@ import { PageHeader, SectionHeader } from '@/components/ui/PageHeader'
 import { useActiveItems, useHousehold } from '@/features/items/api'
 import { ItemRow, ItemRowSkeleton } from '@/features/items/ItemRow'
 import { groupReminders, type Reminders } from '@/features/reminders/group'
-import { ALL_CLEAR, attentionDetail, attentionSummary, URGENCY_LABEL } from '@/lib/expiry'
+import {
+  ALL_CLEAR,
+  attentionAfterCount,
+  attentionDetail,
+  attentionSummary,
+  URGENCY_LABEL,
+} from '@/lib/expiry'
 import { greeting } from '@/lib/format'
 import { CHECK_FIRST_LIMIT, pickCheckFirst } from './check-first'
 
@@ -131,8 +137,7 @@ function Hero({ reminders, empty }: { reminders: Reminders; empty: boolean }) {
       {total > 0 ? (
         <>
           <p className="font-display font-bold">
-            <span className="text-display">{total}</span>
-            {attentionSummary(total).slice(String(total).length)}
+            <span className="text-display">{total}</span> {attentionAfterCount(total)}
           </p>
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-sage">
             {groups.map((group, i) => (

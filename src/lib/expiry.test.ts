@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  attentionAfterCount,
   attentionDetail,
   attentionSummary,
   describeDate,
@@ -143,6 +144,14 @@ describe('attention wording', () => {
     expect(attentionSummary(1)).toBe('1 item needs your attention')
     expect(attentionSummary(2)).toBe('2 items need your attention')
     expect(attentionSummary(12)).toMatch(/^\d+ items need your attention$/)
+  })
+
+  it('gives the words after the number, matching the headline', () => {
+    expect(attentionAfterCount(1)).toBe('item needs your attention')
+    expect(attentionAfterCount(2)).toBe('items need your attention')
+    for (const n of [1, 2, 10, 123]) {
+      expect(`${n} ${attentionAfterCount(n)}`).toBe(attentionSummary(n))
+    }
   })
 
   it('explains the count without naming a date type or making a safety claim', () => {
