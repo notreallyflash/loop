@@ -4,6 +4,7 @@ import { Chip } from '@/components/ui/Chip'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { InlineSelect } from '@/components/ui/InlineSelect'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { RefreshNotice } from '@/components/ui/RefreshNotice'
 import { SearchField } from '@/components/ui/SearchField'
 import { useActiveItems } from '@/features/items/api'
 import { ItemRow, ItemRowSkeleton } from '@/features/items/ItemRow'
@@ -69,7 +70,9 @@ export function InventoryPage() {
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm font-bold text-charcoal tabular-nums" aria-live="polite">
-          {items.isPending ? 'Loading items…' : countLabel(visible.length, isFiltered, total)}
+          {items.isPending
+            ? 'Loading items…'
+            : items.data && countLabel(visible.length, isFiltered, total)}
         </p>
         <InlineSelect
           label="Sort items by"
@@ -79,13 +82,19 @@ export function InventoryPage() {
         />
       </div>
 
+      {items.isError && items.data && (
+        <RefreshNotice onRetry={() => items.refetch()} retrying={items.isFetching}>
+          We couldn’t refresh your inventory. It may be out of date.
+        </RefreshNotice>
+      )}
+
       {items.isPending ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-busy>
           {Array.from({ length: 6 }, (_, i) => (
             <ItemRowSkeleton key={i} />
           ))}
         </div>
-      ) : items.isError ? (
+      ) : !items.data ? (
         <EmptyState
           icon="package"
           title="We couldn’t load your inventory"

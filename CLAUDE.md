@@ -7,6 +7,9 @@ Supabase (Postgres, Auth, RLS) + TanStack Query + React Router. Vitest, Playwrig
 
 - **Figma is read-only.** File `PA0IUzzXziK4g2fI5Dh110`. Never write to it. Hi-fi screens
   (UI-01..03) win; for unfinished screens use the wireframes (WF-xx) + tokens.
+  One authorised exception (2026-12-22): frame `59:42` (UI-03 · Add Item) gained the optional
+  purchase-price field from WF-03 and the "Quantity" spelling fix; export in
+  `design/references/UI-03 - Add Item v2.png`. It does not extend to any other write.
 - **Brand palette is exact** — `forest #173D33`, `lime #D9F06A`, `ivory #F7F6F0`,
   `sage #DCE9DF`, `charcoal #26332D`. Never hardcode hex in components; use the
   Tailwind tokens in `src/styles/index.css`. Tailwind's default palette is disabled.

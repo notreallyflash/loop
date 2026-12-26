@@ -54,9 +54,9 @@ pair above replaces that with a fill and an ink.
 
 **Surfaces (D1, approved 2026-12-07):** Inventory item cards are white (`surface`) with a 1px
 `line` hairline (an inset ring, so card size is unchanged) on the ivory canvas; sage stays for
-supporting surfaces (Today's "Use first" rows, tips, the item hero, chips). Against white, every
+supporting surfaces (Today's "Check first" rows, tips, the item hero, chips). Against white, every
 status fill separates from the card (1.25–1.50). On sage surfaces "Not urgent" (sage on sage)
-relies on its label alone; "Use first" never shows that status.
+relies on its label alone; "Check first" never shows that status.
 
 ### Elevation
 
@@ -85,7 +85,8 @@ Rules:
   count and empty-state titles. Everything dense — item rows, metadata, forms, info lists,
   badges, navigation — is Plus Jakarta Sans.
 - Quantities, prices, dates and counts use `tabular-nums` so columns of figures align.
-- The labelled-date line in item rows is `text-xs` (12px): it is the key fact on the row.
+- The labelled-date line in item rows is `text-xs` (12px): it is the key fact on the row. On
+  Reminders it is `text-label` (13px, semibold) and the category line is `text-xs` instead.
   11px (`text-2xs`) is for secondary meta only ("Added 3 d ago", nav labels, badges).
 
 Corrections from Figma: one item name used Inter, the › chevrons used Roboto Mono, and

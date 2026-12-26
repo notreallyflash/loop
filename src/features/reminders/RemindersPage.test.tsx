@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ItemWithUrgency } from '@/features/items/api'
-import { getUrgency } from '@/lib/expiry'
+import { getUrgency, REMINDER_GUIDANCE } from '@/lib/expiry'
 import { RemindersPage } from './RemindersPage'
 
 // The page's data hook, replaced so each state can be set directly. No network or database.
@@ -74,6 +74,32 @@ describe('RemindersPage', () => {
     )
     // "Not urgent" items never appear as reminders.
     expect(screen.queryByRole('link', { name: /Rice/ })).not.toBeInTheDocument()
+  })
+
+  it('says what to do next under each group heading, and only for groups shown', () => {
+    hooks.items = loaded([
+      item('Yogurt', '2026-12-11'),
+      item('Hummus', '2026-12-08'),
+      item('Spinach'),
+    ])
+    const { unmount } = renderPage()
+    const region = (name: RegExp) => screen.getByRole('region', { name })
+    expect(region(/Date passed/)).toHaveTextContent(REMINDER_GUIDANCE.passed)
+    expect(region(/Use today/)).toHaveTextContent(REMINDER_GUIDANCE.today)
+    expect(region(/Expiring soon/)).toHaveTextContent(REMINDER_GUIDANCE.soon)
+    unmount()
+
+    hooks.items = loaded([item('Spinach')])
+    renderPage()
+    expect(screen.getByText(REMINDER_GUIDANCE.today)).toBeInTheDocument()
+    expect(screen.queryByText(REMINDER_GUIDANCE.passed)).not.toBeInTheDocument()
+    expect(screen.queryByText(REMINDER_GUIDANCE.soon)).not.toBeInTheDocument()
+  })
+
+  it('makes the labelled date stand out over the other details', () => {
+    hooks.items = loaded([item('Spinach')])
+    renderPage()
+    expect(screen.getByText('Best before today')).toHaveClass('text-label', 'text-charcoal')
   })
 
   it('says when nothing needs attention, and counts items with no date', () => {

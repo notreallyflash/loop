@@ -35,6 +35,7 @@ test('full item lifecycle: add, see everywhere, edit, use, undo, discard', async
   await page.getByRole('radio', { name: 'Use by' }).check()
   await page.getByRole('textbox', { name: 'Date', exact: true }).fill(localIso(1))
   await expect(page.getByText('Use by tomorrow')).toBeVisible() // live preview
+  await page.getByLabel('Purchase price (KWD, optional)').fill('2.5')
   await page.getByRole('button', { name: 'Save to inventory' }).click()
 
   await expect(page).toHaveURL(/\/items\/[0-9a-f-]{36}$/)
@@ -45,6 +46,7 @@ test('full item lifecycle: add, see everywhere, edit, use, undo, discard', async
   const info = page.getByRole('region', { name: 'Item information' })
   await expect(info).toContainText('2 tubs')
   await expect(info).toContainText('Use by')
+  await expect(info).toContainText(/KWD\s2\.500/) // stored and shown with 3 decimals
   await expectNoSidewaysScroll(page)
 
   // The one-time notice doesn't come back on reload.
@@ -61,7 +63,11 @@ test('full item lifecycle: add, see everywhere, edit, use, undo, discard', async
   }
 
   await nav(page).getByRole('link', { name: 'Today' }).click()
-  await expect(page.getByText('1 item needs your attention')).toBeVisible()
+  // The hero: count, breakdown by urgency, and a labelled action to Reminders.
+  const hero = page.getByRole('link', { name: /1 item needs your attention/ })
+  await expect(hero).toHaveAttribute('href', '/reminders')
+  await expect(hero).toContainText('Expiring soon 1')
+  await expect(hero).toContainText(/Review$/)
 
   // --- Open from Today; back returns to Today ------------------------------
   await page.getByRole('link', { name: /^Labneh/ }).click()
@@ -74,6 +80,10 @@ test('full item lifecycle: add, see everywhere, edit, use, undo, discard', async
   await expect(page.getByRole('heading', { name: 'Edit item' })).toBeVisible()
   await expect(page.getByLabel('Item name')).toHaveValue('Labneh')
   await expect(page.getByRole('radio', { name: 'Use by' })).toBeChecked()
+  // Categories load after the form: the item's own category stays selected, not the first one.
+  await expect(page.getByLabel('Category')).toBeEnabled()
+  await expect(page.getByLabel('Category').locator('option:checked')).toHaveText('Dairy')
+  await expect(page.getByLabel('Purchase price (KWD, optional)')).toHaveValue('2.500')
   await page.getByLabel('Item name').fill('Labneh balls')
   await page.getByRole('radio', { name: 'Best before' }).check()
   await page.getByRole('textbox', { name: 'Date', exact: true }).fill(localIso(10))

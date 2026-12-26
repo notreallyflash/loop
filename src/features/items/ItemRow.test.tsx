@@ -65,6 +65,29 @@ describe('ItemRow (Inventory, full)', () => {
   })
 })
 
+describe('ItemRow labelled date emphasis (Reminders)', () => {
+  const date = () => screen.getByText('Use-by date passed 2 days ago')
+  const meta = () => screen.getByText('Fridge').parentElement!.parentElement!
+
+  it('keeps the date quieter than the details by default', () => {
+    renderRow(condiment)
+    expect(date()).toHaveClass('text-xs', 'text-muted')
+    expect(meta()).toHaveClass('text-label', 'text-charcoal')
+  })
+
+  it('swaps that when asked, keeping the badge', () => {
+    render(
+      <MemoryRouter>
+        <ItemRow item={condiment} emphasizeDate />
+      </MemoryRouter>,
+    )
+    expect(date()).toHaveClass('text-label', 'font-semibold', 'text-charcoal')
+    expect(date()).not.toHaveClass('text-muted')
+    expect(meta()).toHaveClass('text-xs', 'text-muted')
+    expect(screen.getByText('Date passed')).toHaveClass('bg-status-passed')
+  })
+})
+
 describe('ItemRow (Today, compact)', () => {
   it('keeps the compact side-by-side row, without quantity or added date', () => {
     renderRow(condiment, 'compact')

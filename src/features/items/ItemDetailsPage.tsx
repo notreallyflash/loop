@@ -6,6 +6,7 @@ import { Button, ButtonLink } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Notice } from '@/components/ui/Notice'
+import { RefreshNotice } from '@/components/ui/RefreshNotice'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { DATE_TYPE_LABEL, describeDate, NEXT_STEP } from '@/lib/expiry'
 import { formatDate, formatKWD, formatQuantity } from '@/lib/format'
@@ -15,7 +16,7 @@ import { CategoryIcon } from './CategoryIcon'
 import { ItemNotFound } from './EditItemPage'
 import { saveErrorMessage } from './errors'
 import { isUuid, STORAGE_OPTIONS } from './item-schema'
-import { withoutNotice, type ItemNavState } from './navigation'
+import { backTarget, withoutNotice, type ItemNavState } from './navigation'
 import { useLocalToday } from './useLocalToday'
 
 type Closing = Exclude<ItemStatus, 'active'>
@@ -53,7 +54,8 @@ export function ItemDetailsPage() {
   }, [navState, navigate, location.pathname, location.search])
 
   if (!isUuid(id) || item.data === null) return <ItemNotFound />
-  if (item.isError) {
+  if (item.isPending) return <DetailsSkeleton />
+  if (item.data === undefined) {
     return (
       <div className="flex flex-col gap-6">
         <BackLink />
@@ -65,7 +67,6 @@ export function ItemDetailsPage() {
       </div>
     )
   }
-  if (item.isPending) return <DetailsSkeleton />
 
   const data = item.data
   const active = data.status === 'active'
@@ -85,16 +86,26 @@ export function ItemDetailsPage() {
     <div className="flex flex-col gap-6">
       <BackLink />
 
+      {item.isError && (
+        <RefreshNotice onRetry={() => item.refetch()} retrying={item.isFetching}>
+          We couldn’t refresh this item. It may be out of date.
+        </RefreshNotice>
+      )}
+
       <Notices
         changed={changed}
         fromNav={arrivalNotice}
+        back={backTarget(navState)}
         onUndo={() => changeStatus('active')}
         undoing={setStatus.isPending && !confirming}
         error={!confirming ? statusError : undefined}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-8">
-        <div className="flex flex-col gap-4">
+      {/* Phones: one column, with the actions straight after the guidance so they are on the first
+          screen. Desktop: the information is placed above the actions in the second column. The
+          information has nothing to focus, so keyboard order matches what is seen in both. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+        <div className="flex flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <Hero item={data} />
           {active && (
             <aside className="flex gap-3 rounded-(--radius-panel) bg-sage px-4 py-4">
@@ -107,11 +118,9 @@ export function ItemDetailsPage() {
           )}
         </div>
 
-        <div className="flex flex-col gap-6">
-          <InfoList item={data} />
-
+        <div className="flex flex-col gap-2.5 lg:col-start-2 lg:row-start-2">
           {active ? (
-            <div className="flex flex-col gap-2.5">
+            <>
               <Button block onClick={() => setConfirming('used')}>
                 Mark as used
               </Button>
@@ -126,19 +135,21 @@ export function ItemDetailsPage() {
               <Button variant="danger" block onClick={() => setConfirming('discarded')}>
                 Mark as discarded
               </Button>
-            </div>
+            </>
           ) : (
-            <div className="flex flex-col gap-2.5">
-              <Button
-                variant="secondary"
-                block
-                loading={setStatus.isPending}
-                onClick={() => changeStatus('active')}
-              >
-                Move back to inventory
-              </Button>
-            </div>
+            <Button
+              variant="secondary"
+              block
+              loading={setStatus.isPending}
+              onClick={() => changeStatus('active')}
+            >
+              Move back to inventory
+            </Button>
           )}
+        </div>
+
+        <div className="lg:col-start-2 lg:row-start-1">
+          <InfoList item={data} />
         </div>
       </div>
 
@@ -166,12 +177,14 @@ export function ItemDetailsPage() {
 function Notices({
   changed,
   fromNav,
+  back,
   onUndo,
   undoing,
   error,
 }: {
   changed: ItemStatus | null
   fromNav: 'added' | 'saved' | undefined
+  back: ReturnType<typeof backTarget>
   onUndo: () => void
   undoing: boolean
   error?: string
@@ -190,8 +203,8 @@ function Notices({
             >
               {undoing ? 'Undoing…' : 'Undo'}
             </button>
-            <Link to="/inventory" className="font-bold underline underline-offset-2">
-              Back to inventory
+            <Link to={back.to} className="font-bold underline underline-offset-2">
+              Back to {back.label === 'Inventory' ? 'inventory' : back.label}
             </Link>
           </>
         }

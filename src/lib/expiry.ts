@@ -45,6 +45,13 @@ export const DATE_TYPE_LABEL: Record<DateType, string> = {
   expiry: 'Expiry date',
 }
 
+/** Add / Edit form: one line under the date-type buttons, for the type chosen. */
+export const DATE_TYPE_HELP: Record<DateType, string> = {
+  use_by: 'Enter the use-by date shown on the packaging.',
+  best_before: 'Enter the best-before date. It indicates the manufacturer’s quality guidance.',
+  expiry: 'Enter the expiry date shown on the label.',
+}
+
 const PASSED_LABEL: Record<DateType, string> = {
   use_by: 'Use-by date',
   best_before: 'Best-before date',
@@ -112,7 +119,15 @@ export function describeDate(
 /** Count headline: "Nothing needs attention", "1 item needs your attention", "3 items need …". */
 export function attentionSummary(count: number): string {
   if (count <= 0) return 'Nothing needs attention'
-  return `${count} ${count === 1 ? 'item needs' : 'items need'} your attention`
+  return `${count} ${attentionAfterCount(count)}`
+}
+
+/**
+ * The headline's words after the number ("item needs your attention"), for a layout that sets the
+ * number on its own (Today's hero). Only for a count of 1 or more.
+ */
+export function attentionAfterCount(count: number): string {
+  return `${count === 1 ? 'item needs' : 'items need'} your attention`
 }
 
 /** One line under the headline, explaining what "attention" means for this count. */
@@ -130,6 +145,16 @@ export function attentionDetail(
 /** Reminders page description. Reminders are in-app only: no push or email claims. */
 export const REMINDERS_DESCRIPTION =
   'Items whose labelled date has passed or is coming up. Shown here in the app only.'
+
+/**
+ * One line under each Reminders group heading: what to do next. Worded to read right for one item
+ * or several and for all three date types, and never says whether something is safe.
+ */
+export const REMINDER_GUIDANCE: Record<Extract<Urgency, 'passed' | 'today' | 'soon'>, string> = {
+  passed: 'Check the label, then open the item to mark it as used or discarded.',
+  today: 'Plan to use today if you can.',
+  soon: 'Plan to use in the next few days.',
+}
 
 /** Shown when there are items but none of them needs attention. */
 export const ALL_CLEAR = {
