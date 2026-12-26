@@ -14,36 +14,72 @@ import { RemindersPage } from '@/features/reminders/RemindersPage'
 import { ShoppingListPage } from '@/features/shopping/ShoppingListPage'
 import { TodayPage } from '@/features/today/TodayPage'
 import { AppShell } from './layouts/AppShell'
+import { RootLayout } from './layouts/RootLayout'
+import { RouteError } from './layouts/RouteError'
 
 export const router = createBrowserRouter([
   {
-    element: <RedirectIfAuthed />,
+    // Each screen's `handle.title` names the browser tab.
+    element: <RootLayout />,
+    // Last resort: a failure outside the app shell (sign-in pages, or the shell itself).
+    errorElement: <RouteError fullPage />,
     children: [
       {
-        element: <AuthLayout />,
+        element: <RedirectIfAuthed />,
         children: [
-          { path: '/login', element: <LoginPage /> },
-          { path: '/signup', element: <SignupPage /> },
+          {
+            element: <AuthLayout />,
+            children: [
+              { path: '/login', element: <LoginPage />, handle: { title: 'Sign in' } },
+              { path: '/signup', element: <SignupPage />, handle: { title: 'Create account' } },
+            ],
+          },
         ],
       },
-    ],
-  },
-  {
-    element: <RequireAuth />,
-    children: [
       {
-        element: <AppShell />,
+        element: <RequireAuth />,
         children: [
-          { path: '/', element: <TodayPage /> },
-          { path: '/inventory', element: <InventoryPage /> },
-          { path: '/items/:id', element: <ItemDetailsPage /> },
-          { path: '/items/:id/edit', element: <EditItemPage /> },
-          { path: '/add', element: <AddItemPage /> },
-          { path: '/shopping', element: <ShoppingListPage /> },
-          { path: '/insights', element: <InsightsPage /> },
-          { path: '/reminders', element: <RemindersPage /> },
-          { path: '/account', element: <AccountPage /> },
-          { path: '*', element: <NotFoundPage /> },
+          {
+            element: <AppShell />,
+            children: [
+              {
+                // A screen that fails is replaced inside the shell, so the navigation still works.
+                errorElement: <RouteError />,
+                children: [
+                  { path: '/', element: <TodayPage />, handle: { title: 'Today' } },
+                  {
+                    path: '/inventory',
+                    element: <InventoryPage />,
+                    handle: { title: 'Inventory' },
+                  },
+                  {
+                    path: '/items/:id',
+                    element: <ItemDetailsPage />,
+                    handle: { title: 'Item details' },
+                  },
+                  {
+                    path: '/items/:id/edit',
+                    element: <EditItemPage />,
+                    handle: { title: 'Edit item' },
+                  },
+                  { path: '/add', element: <AddItemPage />, handle: { title: 'Add item' } },
+                  {
+                    path: '/shopping',
+                    element: <ShoppingListPage />,
+                    handle: { title: 'Shopping list' },
+                  },
+                  { path: '/insights', element: <InsightsPage />, handle: { title: 'Insights' } },
+                  {
+                    path: '/reminders',
+                    element: <RemindersPage />,
+                    handle: { title: 'Reminders' },
+                  },
+                  { path: '/account', element: <AccountPage />, handle: { title: 'Account' } },
+                  { path: '*', element: <NotFoundPage />, handle: { title: 'Page not found' } },
+                ],
+              },
+            ],
+          },
         ],
       },
     ],

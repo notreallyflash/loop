@@ -8,7 +8,7 @@ import { ChoiceGroup } from '@/components/ui/ChoiceGroup'
 import { Notice } from '@/components/ui/Notice'
 import { SelectField } from '@/components/ui/SelectField'
 import { TextField } from '@/components/ui/TextField'
-import { describeDate, getUrgency, type DateType } from '@/lib/expiry'
+import { DATE_TYPE_HELP, describeDate, getUrgency, type DateType } from '@/lib/expiry'
 import { useCategories } from './api'
 import {
   DATE_CHOICES,
@@ -151,12 +151,17 @@ export function ItemForm({
                 options={DATE_CHOICES}
                 onChange={field.onChange}
                 error={errors.dateType?.message}
+                hint={
+                  field.value === '' || field.value === 'none'
+                    ? undefined
+                    : DATE_TYPE_HELP[field.value]
+                }
               />
             )}
           />
           {dateType === 'none' ? (
             <p className="rounded-(--radius-field) bg-sage px-4 py-3 text-xs text-charcoal">
-              It will show as “No date recorded” and sit at the end of your inventory.
+              It will show as “No date recorded”. Your inventory lists recently added items first.
             </p>
           ) : (
             <DateField
@@ -231,9 +236,9 @@ function DateField({
           max="2100-12-31"
           className={clsx(
             'h-[41px] w-full rounded-(--radius-field) bg-white ps-4 pe-12 text-sm font-medium text-charcoal',
-            'ring-1 ring-transparent disabled:opacity-60',
+            'ring-1 disabled:opacity-60',
             '[&::-webkit-calendar-picker-indicator]:hidden',
-            error && 'ring-danger-ink',
+            error ? 'ring-danger-ink' : 'ring-transparent',
           )}
           ref={(el) => {
             inputRef.current = el

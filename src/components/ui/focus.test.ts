@@ -54,9 +54,11 @@ describe('focus indicators', () => {
       expect(sources[file], file).toBeDefined()
       expect(sources[file], file).not.toMatch(/focus:ring/)
     }
-    // Invalid fields keep their danger ring alongside the outline.
-    expect(sources['/src/components/ui/TextField.tsx']).toMatch(/error && 'ring-danger-ink'/)
-    expect(sources['/src/components/ui/SelectField.tsx']).toMatch(/error && 'ring-danger-ink'/)
-    expect(sources['/src/features/items/ItemForm.tsx']).toMatch(/error && 'ring-danger-ink'/)
+    // Invalid fields keep their danger ring alongside the outline. Never both rings at once: in the
+    // generated CSS the transparent one comes later and would win.
+    const INVALID_RING = /error \? 'ring-danger-ink' : 'ring-transparent'/
+    expect(sources['/src/components/ui/TextField.tsx']).toMatch(INVALID_RING)
+    expect(sources['/src/components/ui/SelectField.tsx']).toMatch(INVALID_RING)
+    expect(sources['/src/features/items/ItemForm.tsx']).toMatch(INVALID_RING)
   })
 })

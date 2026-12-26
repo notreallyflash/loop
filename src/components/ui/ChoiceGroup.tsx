@@ -8,6 +8,8 @@ type ChoiceGroupProps<T extends string> = {
   options: { value: T; label: string }[]
   onChange: (value: T) => void
   error?: string
+  /** Help for the current choice, shown under the buttons. An error takes its place. */
+  hint?: string
   /** Shows a visual asterisk, hidden from screen readers like the other fields. */
   required?: boolean
   /**
@@ -29,6 +31,7 @@ export function ChoiceGroup<T extends string>({
   options,
   onChange,
   error,
+  hint,
   required,
   ref,
   className,
@@ -37,7 +40,7 @@ export function ChoiceGroup<T extends string>({
   return (
     <fieldset
       className={clsx('flex flex-col gap-1.5', className)}
-      aria-describedby={error ? `${id}-error` : undefined}
+      aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
     >
       <legend className="mb-1.5 text-xs font-semibold text-charcoal">
         {label}
@@ -69,11 +72,15 @@ export function ChoiceGroup<T extends string>({
           </label>
         ))}
       </div>
-      {error && (
+      {error ? (
         <p id={`${id}-error`} className="text-xs font-medium text-danger-ink">
           {error}
         </p>
-      )}
+      ) : hint ? (
+        <p id={`${id}-hint`} className="text-xs text-muted">
+          {hint}
+        </p>
+      ) : null}
     </fieldset>
   )
 }

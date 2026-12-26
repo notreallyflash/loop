@@ -12,17 +12,19 @@ const STORAGE_LABEL = { fridge: 'Fridge', freezer: 'Freezer', pantry: 'Pantry' }
 
 type ItemRowProps = {
   item: ItemWithUrgency
-  /** `full` = Inventory (UI-02); `compact` = Today's "Use first" list (UI-01). */
+  /** `full` = Inventory (UI-02); `compact` = Today's "Check first" list (UI-01). */
   variant?: 'full' | 'compact'
+  /** Makes the labelled date stand out over the other details (Reminders, `full` only). */
+  emphasizeDate?: boolean
 }
 
 /**
- * Item card: white with a hairline on Inventory, sage on Today's "Use first"
+ * Item card: white with a hairline on Inventory, sage on Today's "Check first"
  * (approved surface direction D1). Figma put the expiry wording in coloured text, which fails
  * contrast; urgency is a filled StatusBadge instead, and the labelled date is
  * spelled out (keeping Use-by / Best-before / Expiry distinct).
  */
-export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
+export function ItemRow({ item, variant = 'full', emphasizeDate = false }: ItemRowProps) {
   const location = useLocation()
   // Same local day as the badge's urgency (useActiveItems), so the two always agree.
   const today = useLocalToday()
@@ -66,7 +68,12 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
           // Wraps between parts, never inside one. Each part carries a leading
           // separator; the row is shifted back by its width and clipped, so a
           // separator that lands at the start of a line is hidden (no dangling "·").
-          <span className="overflow-hidden text-label text-charcoal tabular-nums">
+          <span
+            className={clsx(
+              'overflow-hidden tabular-nums',
+              emphasizeDate ? 'text-xs text-muted' : 'text-label text-charcoal',
+            )}
+          >
             <span className="-ms-2 flex flex-wrap">
               {meta.map((part) => (
                 <span key={part} className="whitespace-nowrap">
@@ -79,7 +86,14 @@ export function ItemRow({ item, variant = 'full' }: ItemRowProps) {
             </span>
           </span>
         )}
-        <span className="line-clamp-2 text-xs text-muted tabular-nums">{dateText}</span>
+        <span
+          className={clsx(
+            'line-clamp-2 tabular-nums',
+            emphasizeDate ? 'text-label font-semibold text-charcoal' : 'text-xs text-muted',
+          )}
+        >
+          {dateText}
+        </span>
       </span>
 
       <span

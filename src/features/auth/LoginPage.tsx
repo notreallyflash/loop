@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { supabase } from '@/lib/supabase'
+import { authErrorMessage } from './errors'
 
 const schema = z.object({
   email: z.email('Enter a valid email address'),
@@ -28,16 +29,13 @@ export function LoginPage() {
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null)
-    const { error } = await supabase.auth.signInWithPassword(values)
-    if (error) {
-      setFormError(
-        error.message === 'Invalid login credentials'
-          ? 'That email and password don’t match an account.'
-          : error.message,
-      )
-      return
+    try {
+      const { error } = await supabase.auth.signInWithPassword(values)
+      if (error) setFormError(authErrorMessage(error))
+      // Success: RedirectIfAuthed sends the user on to the page they asked for.
+    } catch (thrown) {
+      setFormError(authErrorMessage(thrown))
     }
-    // Success: RedirectIfAuthed sends the user on to the page they asked for.
   })
 
   return (

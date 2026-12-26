@@ -21,7 +21,7 @@ export function PageHeader({ title, eyebrow, description, actions }: PageHeaderP
   )
 }
 
-/** Section heading with optional trailing link: "Use first · View inventory →". */
+/** Section heading with optional trailing link: "Check first · View inventory →". */
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4">

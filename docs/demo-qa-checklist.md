@@ -5,13 +5,21 @@ A pass to tick off before the 20 Dec 2026 demo. Check every screen at both sizes
 
 Tags used below:
 
-- **[auto]** covered by automated tests (file named). The full E2E suite last ran on 9 Dec 2026
-  (run `lt-20261209t111121-cff0f53d`): **78/78 passed**, 39 at 393 × 852 and 39 at 1280 × 800,
-  with no failures, retries or flaky tests. _Passed 9 Dec_ below marks E2E coverage from that run.
-  One later change is not covered by it: the Reminders "No date recorded" panel layout at narrow
-  widths (unit test and screenshots only). After any further change, run `npm run test:e2e`
-  again (needs the local DB and demo seed) before relying on it. An **[auto]** pass never replaces
-  the **[browser]**, **[data]** and **[visual]** checks beside it; those are still to do.
+- **[auto]** covered by automated tests (file named). Full E2E suite runs, both **78/78 passed**
+  (39 at 393 × 852 and 39 at 1280 × 800) with no failures, retries or flaky tests:
+  - **10 Dec 2026 (latest)**, run `lt-20261210t184708-ab0f475d`: includes the stabilisation work of
+    10 Dec (Today, Reminders, Add/Edit, item details, refresh and error notices, error screens,
+    page titles, scroll position, offline handling).
+  - **9 Dec 2026 (historical)**, run `lt-20261209t111121-cff0f53d`: before that work. _Passed
+    9 Dec_ below marks coverage from this run; all of those tests passed again on 10 Dec.
+
+  The 10 Dec run exercised the stabilised app, but no E2E test checks failed-refresh notices, crash
+  screens, page titles, scroll position or offline handling specifically: those rely on the unit
+  tests named below. The mobile size is desktop Chrome at phone dimensions, so a real phone is
+  still to be checked. After any further change, run `npm run test:e2e` again (needs the local DB
+  and demo seed). An **[auto]** pass never replaces the **[browser]**, **[data]** and **[visual]**
+  checks beside it; those are still to do.
+
 - **[browser]** needs a person in a real browser.
 - **[data]** depends on freshly seeded demo data.
 - **[visual]** needs human visual inspection (layout, colour, polish).
@@ -65,11 +73,19 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
 
 - [ ] **[auto]** Unit: `src/features/today/TodayPage.test.tsx`. E2E (_passed 9 Dec_):
       `tests/e2e/foundation.spec.ts`: heading, greeting names the demo user (the greeting word is
-      not checked), attention count, "Use first" order (Hummus first with "Date passed", then
-      Spinach with a pill that agrees with its date wording on any day), Primary nav; empty state
-      for a new user: same file.
-- [ ] **[data]** The attention count and the "Use first" list tell the intended story on demo day.
+      not checked), attention count, "Check first" order (called "Use first" on
+      9 Dec; Hummus first with "Date passed", then Spinach with a pill that agrees with its date
+      wording on any day), Primary nav; empty state for a new user: same file.
+- [ ] **[auto]** Unit, added 11 Dec and **not yet covered by an E2E run**: passed dates take at most
+      two "Check first" rows unless there is nothing else to show, while Reminders lists them all
+      (`src/features/today/check-first.test.ts`, `TodayPage.test.tsx`); the hero's count, breakdown
+      and action ("Review all", "Review" or "View inventory"; no link when the inventory is empty)
+      (`TodayPage.test.tsx`).
+- [ ] **[data]** The attention count and the "Check first" list tell the intended story on demo day.
 - [ ] **[visual]** Greeting, hero card, status pills (filled, readable), no sideways scroll.
+- [ ] **[visual]** Hero: the 40px count isn't clipped (look at the "1" in "10"); at 393 × 852 all four
+      rows still clear the bottom bar; at 1280 × 800 the action sits at the card's bottom end; the
+      keyboard focus ring shows around the card.
 
 ## 4. Inventory: search, filters, sort
 
@@ -88,13 +104,19 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
 
 - [ ] **[auto]** Unit: `src/features/items/item-schema.test.ts`, `navigation.test.ts`,
       `errors.test.ts`, `ItemDetailsPage.test.tsx`, `src/components/ui/ChoiceGroup.test.tsx`,
-      `ConfirmDialog.test.tsx`. E2E (_passed 9 Dec_): add → edit → used → undo → discard →
+      `ConfirmDialog.test.tsx`, `AddItemPage.test.tsx`, `EditItemPage.test.tsx`,
+      `ItemForm.test.tsx` (one help line per date type, the same on Add and Edit; red border on
+      invalid fields). E2E (_passed 9 Dec_): add → edit → used → undo → discard →
       restore, validation, save error (in a new run-scoped account: the save is answered by the
       test, which checks it was intercepted and that the inventory stayed empty), details
       not-found/error: `tests/e2e/items.spec.ts`.
 - [ ] **[browser]** Date picker ("Open calendar") works by mouse, touch and keyboard.
 - [ ] **[browser]** During the demo, add/edit only in a throwaway account, or re-seed afterwards.
-- [ ] **[visual]** "Scan a product · Coming soon" card reads as deliberately inactive.
+- [ ] **[visual]** "Scan a product · Coming soon" card, below the form, reads as deliberately
+      inactive.
+- [ ] **[visual]** Item details: at 393 × 852 the actions (active: Mark as used, Edit item, Mark as
+      discarded; used or discarded: Move back to inventory) show without scrolling, above "Item
+      information". From 1024px they sit under it in the second column.
 
 ## 6. Shopping list
 
@@ -113,7 +135,8 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
       labels in order Date passed → Use today → Expiring soon, heading counts match rows, a reminder
       opens its item and Back returns, new-household empty state, load error with retry.
 - [ ] **[data]** Which groups appear depends on days since seeding; check the mix on demo day.
-- [ ] **[visual]** Group headings, counts and pills; the "No date recorded" panel.
+- [ ] **[visual]** Group headings with a line of guidance under each, counts and pills; the labelled
+      date stands out on each row; the "No date recorded" panel.
 
 ## 8. Insights
 
@@ -144,8 +167,20 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
       new account.
 - [ ] **[browser]** With DevTools throttled to Slow 3G, every screen shows a skeleton or spinner,
       never a blank page or a flash of the empty state.
-- [ ] **[browser]** With the local Supabase stopped (or DevTools offline) each screen shows its
-      error with "Try again", and recovers once the connection is back.
+- [ ] **[auto]** Unit: a failed refresh keeps what was already loaded (`TodayPage`,
+      `InventoryPage`, `RemindersPage`, `ItemDetailsPage` and `EditItemPage` tests); a screen that
+      crashes shows "Something went wrong" with the navigation still there
+      (`src/app/layouts/RouteError.test.tsx`).
+- [ ] **[auto]** Unit: reads and saves still go to the backend while the browser reports itself
+      offline, and real failures show their error (`src/lib/query-client.test.tsx`).
+- [ ] **[browser]** With the local Supabase stopped, a data screen not loaded yet shows its error
+      with "Try again" (after about 15 seconds of automatic retries); one already loaded keeps its
+      content under a "couldn’t refresh" message;
+      a save reports that it failed. After restarting it, "Try again" recovers. LOOP always needs
+      its backend: it has no offline mode.
+- [ ] **[browser]** On the demo machine, with the local Supabase running and Wi-Fi off: screens
+      load and changes save as usual (save only in a throwaway account). DevTools "Offline" is not
+      the same test: it blocks the local backend too.
 
 ## 11. Keyboard, focus and accessibility
 
@@ -163,6 +198,9 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
       nav and current page (`foundation.spec.ts`); top-bar and sidebar links to Shopping list,
       Reminders, Insights, Account at both sizes (`demo-journey.spec.ts`, `shopping.spec.ts`,
       `reminders.spec.ts`, `insights.spec.ts`).
+- [ ] **[auto]** Unit: page titles and scroll position (Inventory and Reminders return to where they
+      were, other screens open at the top): `src/app/layouts/RootLayout.test.tsx`,
+      `src/app/router.test.ts`.
 - [ ] **[visual]** Resize across 1024px: bottom bar ↔ sidebar switch cleanly; bottom bar never
       covers the last row of content; no sideways scroll at 393px.
 - [ ] **[visual]** Active tab/link is clearly marked in both layouts.
