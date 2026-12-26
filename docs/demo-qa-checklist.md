@@ -7,7 +7,12 @@ Tags used below:
 
 - **[auto]** covered by automated tests (file named). Full E2E suite runs, both **78/78 passed**
   (39 at 393 × 852 and 39 at 1280 × 800) with no failures, retries or flaky tests:
-  - **10 Dec 2026 (latest)**, run `lt-20261210t184708-ab0f475d`: includes the stabilisation work of
+  - **26 Dec 2026 (latest)**, run `lt-20261226t182709-3b158886`, on the integration branch (demo
+    stabilisation, Today hero and "Check first" cap, purchase price, Category select fix, UI-03
+    Add order): also checks the price, the hero and the Category select in the item lifecycle
+    test, and reads the Insights counts sentence on its own (its earlier misreading could fail
+    depending on the counts).
+  - **10 Dec 2026**, run `lt-20261210t184708-ab0f475d`: includes the stabilisation work of
     10 Dec (Today, Reminders, Add/Edit, item details, refresh and error notices, error screens,
     page titles, scroll position, offline handling).
   - **9 Dec 2026 (historical)**, run `lt-20261209t111121-cff0f53d`: before that work. _Passed
@@ -76,11 +81,13 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
       not checked), attention count, "Check first" order (called "Use first" on
       9 Dec; Hummus first with "Date passed", then Spinach with a pill that agrees with its date
       wording on any day), Primary nav; empty state for a new user: same file.
-- [ ] **[auto]** Unit, added 11 Dec and **not yet covered by an E2E run**: passed dates take at most
-      two "Check first" rows unless there is nothing else to show, while Reminders lists them all
+- [ ] **[auto]** Unit, added 11 Dec: passed dates take at most two "Check first" rows unless there
+      is nothing else to show, while Reminders lists them all
       (`src/features/today/check-first.test.ts`, `TodayPage.test.tsx`); the hero's count, breakdown
       and action ("Review all", "Review" or "View inventory"; no link when the inventory is empty)
-      (`TodayPage.test.tsx`).
+      (`TodayPage.test.tsx`). E2E since 26 Dec: the hero's count, breakdown and "Review" link to
+      Reminders for a new item (`tests/e2e/items.spec.ts`). The cap itself has no E2E test: the
+      demo has one passed date.
 - [ ] **[data]** The attention count and the "Check first" list tell the intended story on demo day.
 - [ ] **[visual]** Greeting, hero card, status pills (filled, readable), no sideways scroll.
 - [ ] **[visual]** Hero: the 40px count isn't clipped (look at the "1" in "10"); at 393 × 852 all four
@@ -114,8 +121,8 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
       details not-found/error: `tests/e2e/items.spec.ts`.
 - [ ] **[browser]** Date picker ("Open calendar") works by mouse, touch and keyboard.
 - [ ] **[browser]** During the demo, add/edit only in a throwaway account, or re-seed afterwards.
-- [ ] **[visual]** "Scan a product · Coming soon" card, below the form, reads as deliberately
-      inactive.
+- [ ] **[visual]** "Scan a product · Coming soon" card, above "Or add manually" and the form as in
+      UI-03, reads as deliberately inactive.
 - [ ] **[visual]** Item details: at 393 × 852 the actions (active: Mark as used, Edit item, Mark as
       discarded; used or discarded: Move back to inventory) show without scrolling, above "Item
       information". From 1024px they sit under it in the second column.

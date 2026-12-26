@@ -14,6 +14,29 @@
 | 10  | Categories         | 13 predefined (system rows, `household_id is null`); custom per household later.                                                                          |
 | 11  | Arabic/RTL         | Translation deferred; layout uses logical properties and mirrored icons.                                                                                  |
 
+## Integration review (2026-12-26)
+
+Decided while combining the demo-stabilisation, Today and purchase-price work.
+
+- **Add Item follows UI-03: the barcode card comes first.** The demo stabilisation had moved the
+  inactive "Scan a product · Coming soon" card below the form and dropped "Or add manually", with
+  no recorded reason. UI-03 and its 22 Dec re-export (v2) both put the card first, then "Or add
+  manually", then the form, so that order is restored. The card stays inactive (decision 7): it
+  is not a button or link and cannot be focused. Moving it would need its own decision.
+- **Reads and saves are sent whatever the browser reports (`networkMode: 'always'`).** LOOP has no
+  offline mode, so a request is better sent and allowed to fail than held back:
+  - With TanStack Query's default (`'online'`), a browser that reports itself offline would leave
+    screens on their loading skeleton with no message, and hold a save ("Mark as used") until the
+    connection returned, then apply it unseen.
+  - With `'always'`, a failed read is retried once and then shows its error with "Try again" (or,
+    if data was already on screen, a "couldn’t refresh" notice). A failed save is reported at
+    once and never retried or queued.
+  - Screens refresh when the connection returns (`refetchOnReconnect`, re-enabled explicitly).
+  - The browser's offline flag can be wrong: the demo runs against a local backend with Wi-Fi
+    off.
+
+  Settings and behaviour are covered by `src/lib/query-client.test.tsx`.
+
 ## Purchase price (approved 2026-12-22)
 
 - The add and edit form has an optional **Purchase price (KWD, optional)** field after Date
