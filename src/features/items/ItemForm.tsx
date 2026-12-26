@@ -34,7 +34,8 @@ type ItemFormProps = {
 
 /**
  * Add / edit form — UI-03 layout: "Item information" (name, category,
- * quantity) then "Storage & dates". Two columns of sections on desktop.
+ * quantity) then "Storage & dates", ending with the optional purchase price
+ * (UI-03 v2, after Date as in WF-03). Two columns of sections on desktop.
  */
 export function ItemForm({
   defaultValues,
@@ -59,6 +60,8 @@ export function ItemForm({
     mode: 'onSubmit',
     reValidateMode: 'onChange',
   })
+
+  const categoryOptions = (categories.data ?? []).map((c) => ({ value: c.id, label: c.name }))
 
   const [dateType, date] = useWatch({ control, name: ['dateType', 'date'] })
   const hasDate = dateType !== '' && dateType !== 'none'
@@ -94,17 +97,30 @@ export function ItemForm({
             {...register('name')}
           />
           <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-2.5">
-            <SelectField
-              label="Category"
-              required
-              placeholder={categories.isPending ? 'Loading…' : 'Choose…'}
-              disabled={!categories.data}
-              options={(categories.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
-              error={
-                errors.categoryId?.message ??
-                (categories.isError ? 'Categories didn’t load. Reload the page.' : undefined)
-              }
-              {...register('categoryId')}
+            {/*
+              Controlled, unlike the other selects: the options arrive after the form is on
+              screen, and an uncontrolled select given its value before its options exist falls
+              back to the first one when they appear. A category that is not in the list shows
+              the placeholder, never another category.
+            */}
+            <Controller
+              control={control}
+              name="categoryId"
+              render={({ field }) => (
+                <SelectField
+                  label="Category"
+                  required
+                  placeholder={categories.isPending ? 'Loading…' : 'Choose…'}
+                  disabled={!categories.data}
+                  options={categoryOptions}
+                  error={
+                    errors.categoryId?.message ??
+                    (categories.isError ? 'Categories didn’t load. Reload the page.' : undefined)
+                  }
+                  {...field}
+                  value={categoryOptions.some((o) => o.value === field.value) ? field.value : ''}
+                />
+              )}
             />
             <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
               <TextField
@@ -175,6 +191,15 @@ export function ItemForm({
               {...register('date')}
             />
           )}
+          <TextField
+            label="Purchase price (KWD, optional)"
+            placeholder="e.g. 2.500"
+            hint="Total paid for this item"
+            inputMode="decimal"
+            autoComplete="off"
+            error={errors.purchasePrice?.message}
+            {...register('purchasePrice')}
+          />
         </section>
       </div>
 

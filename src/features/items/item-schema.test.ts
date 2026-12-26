@@ -5,6 +5,7 @@ import {
   isPlausibleDate,
   isUuid,
   itemFormSchema,
+  PRICE_MAX,
   toFormValues,
   toItemPayload,
   type ItemFormValues,
@@ -19,6 +20,17 @@ const valid: ItemFormValues = {
   storage: 'fridge',
   dateType: 'best_before',
   date: '2026-12-10',
+}
+
+/** A stored row without its price, for prefill round trips. */
+const toFormValuesBase = {
+  name: 'Oats',
+  category_id: '7f1e7b1c-0000-4000-8000-000000000001',
+  quantity: 1,
+  unit: 'kg',
+  storage: 'pantry' as const,
+  date_type: null,
+  date: null,
 }
 
 function errors(values: ItemFormValues) {
@@ -107,6 +119,7 @@ describe('toItemPayload', () => {
       storage: 'fridge',
       date_type: 'best_before',
       date: '2026-12-10',
+      purchase_price: null,
     })
   })
 
@@ -135,6 +148,7 @@ describe('toFormValues', () => {
       storage: 'pantry' as const,
       date_type: null,
       date: null,
+      purchase_price: null,
     }
     expect(toFormValues(row)).toEqual({
       name: 'Oats',
@@ -144,7 +158,124 @@ describe('toFormValues', () => {
       storage: 'pantry',
       dateType: 'none',
       date: '',
+      purchasePrice: '',
     })
+  })
+})
+
+describe('purchase price (optional, KWD)', () => {
+  const priceError = (purchasePrice: string) => errors({ ...valid, purchasePrice }).purchasePrice
+  const stored = (purchasePrice: string) =>
+    toItemPayload(itemFormSchema.parse({ ...valid, purchasePrice })).purchase_price
+
+  it('starts empty on the add form', () => {
+    expect(EMPTY_ITEM_FORM.purchasePrice).toBe('')
+  })
+
+  it.each(['', '   '])('treats %j as no recorded price (stored as null)', (raw) => {
+    expect(priceError(raw)).toBeUndefined()
+    expect(stored(raw)).toBeNull()
+  })
+
+  it.each([
+    ['0', 0],
+    ['2', 2],
+    ['2.5', 2.5],
+    ['2.500', 2.5],
+    ['0.125', 0.125],
+    [' 1.250 ', 1.25],
+    ['9999999.999', PRICE_MAX],
+  ])('accepts %j and stores %d', (raw, value) => {
+    expect(priceError(raw)).toBeUndefined()
+    expect(stored(raw)).toBe(value)
+  })
+
+  it.each([
+    ['-1', 'Price can’t be negative'],
+    ['-0.5', 'Price can’t be negative'],
+    ['2.5000', 'Use up to 3 decimal places, e.g. 2.500'],
+    ['0.1234', 'Use up to 3 decimal places, e.g. 2.500'],
+    ['abc', 'Use an amount in KWD, e.g. 2.500'],
+    ['2,500', 'Use an amount in KWD, e.g. 2.500'],
+    ['2.', 'Use an amount in KWD, e.g. 2.500'],
+    ['.5', 'Use an amount in KWD, e.g. 2.500'],
+    ['1e3', 'Use an amount in KWD, e.g. 2.500'],
+    ['KWD 2', 'Use an amount in KWD, e.g. 2.500'],
+    ['10000000', 'That price is too large'],
+    ['9999999.9991', 'Use up to 3 decimal places, e.g. 2.500'],
+  ])('rejects %j', (raw, message) => {
+    expect(priceError(raw)).toBe(message)
+  })
+
+  it('reports a bad price together with other errors, not instead of them', () => {
+    expect(errors({ ...EMPTY_ITEM_FORM, purchasePrice: '-1' })).toMatchObject({
+      name: 'Enter the item’s name',
+      dateType: 'Choose the type of date on the label',
+      purchasePrice: 'Price can’t be negative',
+    })
+  })
+
+  it('leaves the other fields’ rules unchanged', () => {
+    expect(errors({ ...valid, purchasePrice: '2.500' })).toEqual({})
+    expect(errors({ ...valid, purchasePrice: '2.500', quantity: '0' })).toEqual({
+      quantity: 'Quantity must be more than 0',
+    })
+  })
+
+  it('prefills a stored price with 3 decimals and saves it back unchanged', () => {
+    const row = {
+      name: 'Saffron',
+      category_id: valid.categoryId,
+      quantity: 1,
+      unit: 'jar',
+      storage: 'pantry' as const,
+      date_type: 'best_before' as const,
+      date: '2027-03-01',
+      purchase_price: 2.5,
+    }
+    const form = toFormValues(row)
+    expect(form.purchasePrice).toBe('2.500')
+    expect(toItemPayload(itemFormSchema.parse(form))).toEqual({
+      name: 'Saffron',
+      category_id: valid.categoryId,
+      quantity: 1,
+      unit: 'jar',
+      storage: 'pantry',
+      date_type: 'best_before',
+      date: '2027-03-01',
+      purchase_price: 2.5,
+    })
+  })
+
+  it.each([0, 0.125, 1.005, 12.3, PRICE_MAX])('round-trips a stored %d exactly', (price) => {
+    const form = toFormValues({ ...toFormValuesBase, purchase_price: price })
+    expect(toItemPayload(itemFormSchema.parse(form)).purchase_price).toBe(price)
+  })
+
+  it('round-trips "no price recorded" as null, so editing never invents a price', () => {
+    const form = toFormValues({ ...toFormValuesBase, purchase_price: null })
+    expect(form.purchasePrice).toBe('')
+    expect(toItemPayload(itemFormSchema.parse(form)).purchase_price).toBeNull()
+  })
+
+  it.each([
+    ['0.450', '0.450', 0.45],
+    ['2.5', '2.500', 2.5],
+    ['0', '0.000', 0],
+  ])(
+    'prefills a price stored as the string %j and saves it back as a number',
+    (raw, shown, value) => {
+      // The generated type says number, but numeric(10, 3) may arrive as a string.
+      const row = { ...toFormValuesBase, purchase_price: raw as unknown as number }
+      const form = toFormValues(row)
+      expect(form.purchasePrice).toBe(shown)
+      expect(toItemPayload(itemFormSchema.parse(form)).purchase_price).toBe(value)
+    },
+  )
+
+  it('clearing the price on edit stores null', () => {
+    const form = { ...toFormValues({ ...toFormValuesBase, purchase_price: 3 }), purchasePrice: '' }
+    expect(toItemPayload(itemFormSchema.parse(form)).purchase_price).toBeNull()
   })
 })
 

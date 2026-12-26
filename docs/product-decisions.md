@@ -14,6 +14,17 @@
 | 10  | Categories         | 13 predefined (system rows, `household_id is null`); custom per household later.                                                                          |
 | 11  | Arabic/RTL         | Translation deferred; layout uses logical properties and mirrored icons.                                                                                  |
 
+## Purchase price (approved 2026-12-22)
+
+- The add and edit form has an optional **Purchase price (KWD, optional)** field after Date
+  (WF-03; UI-03 v2, Figma frame `59:42`), with the hint "Total paid for this item". It is the
+  total for the item, not a unit price, because Insights adds it up per item.
+- Empty means "no price recorded" and is stored as null. Otherwise 0 or more, at most 3
+  decimal places, within `numeric(10, 3)` (up to 9,999,999.999).
+- Editing prefills the stored price and saves it back, so an edit never loses it.
+- Only active items are edited. Used and discarded items get no price-only correction
+  (ledger F7 stays unimplemented).
+
 ## Today screen (approved 2026-12-11)
 
 - **"Check first" limits passed dates (Today only).** Of its four rows, items whose date has

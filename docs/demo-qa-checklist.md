@@ -105,11 +105,13 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
 - [ ] **[auto]** Unit: `src/features/items/item-schema.test.ts`, `navigation.test.ts`,
       `errors.test.ts`, `ItemDetailsPage.test.tsx`, `src/components/ui/ChoiceGroup.test.tsx`,
       `ConfirmDialog.test.tsx`, `AddItemPage.test.tsx`, `EditItemPage.test.tsx`,
-      `ItemForm.test.tsx` (one help line per date type, the same on Add and Edit; red border on
-      invalid fields). E2E (_passed 9 Dec_): add → edit → used → undo → discard →
-      restore, validation, save error (in a new run-scoped account: the save is answered by the
-      test, which checks it was intercepted and that the inventory stayed empty), details
-      not-found/error: `tests/e2e/items.spec.ts`.
+      `ItemForm.fields.test.tsx` (one help line per date type, the same on Add and Edit; red border
+      on invalid fields), `ItemForm.test.tsx` (optional purchase price: saved as null or with 3
+      decimals, prefilled and kept on edit, invalid amounts explained; the Category select keeps
+      the item's own category while categories load). E2E (_passed 9 Dec_): add → edit → used →
+      undo → discard → restore, validation, save error (in a new run-scoped account: the save is
+      answered by the test, which checks it was intercepted and that the inventory stayed empty),
+      details not-found/error: `tests/e2e/items.spec.ts`.
 - [ ] **[browser]** Date picker ("Open calendar") works by mouse, touch and keyboard.
 - [ ] **[browser]** During the demo, add/edit only in a throwaway account, or re-seed afterwards.
 - [ ] **[visual]** "Scan a product · Coming soon" card, below the form, reads as deliberately
@@ -147,9 +149,9 @@ Demo dates are day offsets from the day the seed ran, so urgency, "Added N d ago
       discarded item, load error with retry.
 - [ ] **[data]** "Last 30 days" figures depend on days since seeding; check they look right on
       demo day.
-- [ ] **[browser]** A mixed case (some discarded items priced, some not) cannot be produced in the
-      app (the add form has no price field); only unit tests cover "Items without a price aren’t
-      included".
+- [ ] **[browser]** A mixed case (some discarded items priced, some not): add two items, one with a
+      purchase price and one without, discard both, and check "Price recorded for 1 of 2" and
+      "Items without a price aren’t included".
 - [ ] **[visual]** Forest counts card, KWD shown with 3 decimals, no estimated savings anywhere.
 
 ## 9. Not found (404)
