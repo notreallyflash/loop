@@ -10,17 +10,23 @@ vi.mock('./api', () => ({
   useCreateItem: () => ({ mutateAsync: vi.fn() }),
 }))
 
-it('puts the form first, with the inactive scanner card after it', () => {
+it('follows UI-03: the inactive scanner card, then "Or add manually", then the form', () => {
   render(
     <MemoryRouter>
       <AddItemPage />
     </MemoryRouter>,
   )
-  const save = screen.getByRole('button', { name: 'Save to inventory' })
   const scanner = screen.getByText('Scan a product')
+  const manually = screen.getByText('Or add manually')
+  const name = screen.getByLabelText(/^Item name/)
+  const save = screen.getByRole('button', { name: 'Save to inventory' })
+  expect(scanner.compareDocumentPosition(manually)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(manually.compareDocumentPosition(name)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(name.compareDocumentPosition(save)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  // Deferred (product decision 7): shown as coming, never as something to press or focus.
   expect(screen.getByText('Coming soon')).toBeInTheDocument()
-  expect(save.compareDocumentPosition(scanner)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   expect(screen.queryByRole('button', { name: /scan/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /scan/i })).not.toBeInTheDocument()
 })
 
 it('explains the date type chosen', () => {
